@@ -25,7 +25,7 @@ function chromePath() {
   const note = m => { fails++; console.log('  FAIL ' + m); };
 
   // 1. every web page, both themes, desktop + phone
-  const web = ['index', 'teaser', 'privacy', 'terms', 'emails', '404'];
+  const web = ['index', 'early', 'teaser', 'privacy', 'terms', 'emails', '404'];
   for (const scheme of ['light', 'dark']) {
     for (const name of web) {
       for (const w of [1440, 390]) {
@@ -89,9 +89,16 @@ function chromePath() {
   const saved = await p.textContent('#oSaved');
   if (!/^\$[\d,]+$/.test(saved.trim())) note('estimator output looks wrong: ' + saved);
   console.log('booking buttons disabled, estimator live (' + saved.trim() + ' for 2x first)');
+  // 4. the early-access buttons must open the interest form
+  await p.goto('file://' + ROOT + '/early.html', { waitUntil: 'networkidle' });
+  for (const id of ['heroCta', 'closeCta']) {
+    const href = await p.getAttribute('#' + id, 'href');
+    if (!/^https:\/\/(docs\.google\.com\/forms|forms\.gle)\//.test(href)) note(id + ' does not link to the interest form');
+  }
+  console.log('early-access buttons linked');
   await b.close();
 
-  // 4. static assets
+  // 5. static assets
   const minSize = { 'robots.txt': 60, 'sitemap.xml': 300 };   // text files are legitimately tiny
   for (const f of ['robots.txt', 'sitemap.xml', 'og-image.png', 'savvyaviator-teaser.pdf',
                    'savvyaviator-playbook.pdf', 'savvyaviator-playbook.docx',

@@ -12,7 +12,7 @@ for the files themselves.
 | File | What it is |
 | --- | --- |
 | `index.html` | The full landing page — estimator, ledger, tiers, three-step booking |
-| `early.html` | The early-access page — one promise, one email capture. **Currently live at `/`** |
+| `early.html` | The early-access page — one promise, one interest form. **Currently live at `/`** |
 | `teaser.html` → `savvyaviator-teaser.pdf` / `.png` | One-page leave-behind to send or print |
 | `playbook.html` → `savvyaviator-playbook.pdf` / `.docx` | The 16-page lead magnet |
 | `flight-plan-template.html` → `.pdf` / `.docx` | What you fill in on a call and hand over |
@@ -371,12 +371,18 @@ this project's own identity rather than that page's monochrome Inter.
 One constant at the top of its script:
 
 ```js
-var EARLY_ACCESS_FORM = "https://forms.gle/...";   // a Google Form asking for an email, nothing else
+var EARLY_ACCESS_FORM = "https://docs.google.com/forms/d/e/.../viewform";
 ```
 
-Empty, both buttons render visibly disabled — so the page is safe to share before
-the form exists. This can be the same form as `PLAYBOOK_FORM` on the main page;
-the copy promises the playbook in return either way.
+It points at the interest form, "SavvyAviator early access", in the
+savvyaviator.travels@gmail.com account. The form asks for first name, email and
+interests (required), plus home airport, trip timing and dream destination
+(optional). The form must be published before the page goes live. If the constant
+is emptied, both buttons render visibly disabled.
+
+The page does not promise the playbook. It was removed until `PLAYBOOK-VERIFY.md`
+is worked through and the PDF has a live URL. If you change what the form asks,
+update the first bullet in `privacy.html` to match.
 
 ### Which page is live
 

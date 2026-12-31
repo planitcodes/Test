@@ -250,7 +250,7 @@ a{color:inherit}
   <div class="close-in">
     <p class="field field-b">Early access</p>
     <h2>Your next trip starts here.</h2>
-    <p>Leave an email and you get the First 100,000 Points playbook straight away — sixteen pages, free, no call required. When the desk opens, you hear first, and the first ten through the door get the founding rate.</p>
+    <p>SavvyAviator is coming soon. Tell us who you are and where you want to go, and you hear first when the desk opens. It takes about a minute, and the first ten through the door get the founding rate.</p>
     <a class="btn btn-primary" id="closeCta" href="#early-access" target="_blank" rel="noopener">Get early access</a>
     <span class="reassure">One email when it opens. Nothing else.</span>
   </div>
@@ -269,12 +269,12 @@ a{color:inherit}
 (function(){
   "use strict";
 
-  /* ═══ SWAP THIS BEFORE LAUNCH ═══════════════════════════════
-     A Google Form asking for an email, nothing else. Use the form's
-     Send button, copy the link, paste it here. While it is empty both
-     buttons stay visibly disabled rather than leading nowhere.
+  /* ═══ THE INTEREST FORM ═════════════════════════════════════
+     "SavvyAviator early access", owned by savvyaviator.travels@gmail.com.
+     It must be published in Google Forms before this page goes live.
+     If this is ever empty, both buttons render visibly disabled.
      ═══════════════════════════════════════════════════════════ */
-  var EARLY_ACCESS_FORM = "";
+  var EARLY_ACCESS_FORM = "https://docs.google.com/forms/d/e/1FAIpQLSeBBm8PEYFGtqYFwjwT3HzPFttosFE8IySJF33mDMxkuv_SeQ/viewform";
 
   ["heroCta","closeCta"].forEach(function(id){
     var el = document.getElementById(id);

@@ -23,14 +23,17 @@ Nothing below needs me. Roughly an afternoon, plus one weekend for the playbook.
 
 ### Shipping early access first
 
-The early-access page needs **one** Google Form asking for an email, and nothing
-else — no Cal.com, no Stripe, no pricing. That makes it shippable today, which the
-full page is not.
+The early-access page needs **one** Google Form and nothing else — no Cal.com, no
+Stripe, no pricing. That makes it shippable today, which the full page is not.
 
-- [ ] Google Form **A** (email only) — paste its link into `EARLY_ACCESS_FORM` at
-      the top of `early.html`'s script. Both buttons stay disabled until you do.
-- [ ] Point the form's confirmation message at
-      `https://savvyaviator.com/d/savvyaviator-playbook.pdf`.
+- [x] The interest form, "SavvyAviator early access", is built in the
+      savvyaviator.travels@gmail.com account and linked from `EARLY_ACCESS_FORM`
+      in `early.html`.
+- [ ] Publish the form in Google Forms (**Publish**, responders: anyone with the
+      link). Until then the buttons lead to a closed form.
+- [ ] Submit it once yourself, check the Responses tab, then delete the test.
+- [ ] On launch day, email everyone in the Responses tab. The page promises one
+      email when it opens and nothing else, so make it count. Put addresses in Bcc.
 - [ ] That is the whole launch. Everything below is for the full site.
 
 ### Wire up the three steps
