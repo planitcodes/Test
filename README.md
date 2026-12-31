@@ -377,7 +377,7 @@ var EARLY_ACCESS_FORM = "https://docs.google.com/forms/d/e/.../viewform";
 It points at the interest form, "SavvyAviator early access", in the
 savvyaviator.travels@gmail.com account. The form asks for first name, email and
 interests (required), plus home airport, trip timing and dream destination
-(optional). The form must be published before the page goes live. If the constant
+(optional). The form is published and open to anyone with the link. If the constant
 is emptied, both buttons render visibly disabled.
 
 The page does not promise the playbook. It was removed until `PLAYBOOK-VERIFY.md`

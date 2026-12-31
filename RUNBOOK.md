@@ -29,9 +29,9 @@ Stripe, no pricing. That makes it shippable today, which the full page is not.
 - [x] The interest form, "SavvyAviator early access", is built in the
       savvyaviator.travels@gmail.com account and linked from `EARLY_ACCESS_FORM`
       in `early.html`.
-- [ ] Publish the form in Google Forms (**Publish**, responders: anyone with the
-      link). Until then the buttons lead to a closed form.
-- [ ] Submit it once yourself, check the Responses tab, then delete the test.
+- [x] Form published on 30 December 2026, responders: anyone with the link. A test
+      submission was recorded.
+- [ ] Delete the response named "TEST - please delete" from the Responses tab.
 - [ ] On launch day, email everyone in the Responses tab. The page promises one
       email when it opens and nothing else, so make it count. Put addresses in Bcc.
 - [ ] That is the whole launch. Everything below is for the full site.
