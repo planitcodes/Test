@@ -13,6 +13,9 @@ for the files themselves.
 | --- | --- |
 | `index.html` | The full landing page — estimator, ledger, tiers, three-step booking |
 | `early.html` | The early-access page — one promise, one interest form. **Currently live at `/`** |
+| `cards.html` | Credit card referral page. **Draft, not published** |
+| `story.html` | Instagram story template for the same cards. Internal |
+| `cards-data.js` | The card list that feeds both |
 | `teaser.html` → `savvyaviator-teaser.pdf` / `.png` | One-page leave-behind to send or print |
 | `playbook.html` → `savvyaviator-playbook.pdf` / `.docx` | The 16-page lead magnet |
 | `flight-plan-template.html` → `.pdf` / `.docx` | What you fill in on a call and hand over |
@@ -335,6 +338,41 @@ agreement `terms.html` requires, and it fixes the benchmark fare *before* any
 searching starts — afterwards every client remembers a lower number. **08** is
 what makes the FAQ's promise true: the page says you will tell people not to buy,
 so there has to be something to send when that is the honest answer.
+
+
+## The card referral page and stories
+
+`cards.html` and `story.html` both read `cards-data.js`, so a card is edited once.
+Each one shows the card, its sign-up bonus, and a flight with its cash price.
+A card goes live only when it has both a `link` and a `checked` date. Until then its
+button is disabled and it is marked as a sample.
+
+**Read the bank's referral terms before adding a link.** Checked 1 January 2027:
+
+- **Bilt** allows personal, non-commercial sharing only, and bans blogs and other mass
+  channels (<https://www.bilt.com/terms/card-referral>). Do not put a Bilt link here.
+- **Chase** may withhold that month's points if 10 or more people apply through one link in
+  a month, on most cards outside the Freedom family. This comes from a third-party article
+  (<https://www.uscreditcards101.com/en/us/article/chase-refer-limit/>), so confirm it in
+  the terms shown with the link.
+- **Amex** caps referrals at five per card account per year
+  (<https://www.americanexpress.com/en-us/referral>). Its full terms could not be opened,
+  so its rule on public posting is unconfirmed.
+- Any other bank: not checked.
+
+The disclosure sits beside every link and on every story because the FTC says "affiliate
+link" alone is not clear enough. Keep the words "Paid link" next to the button.
+
+Export the stories as 1080 x 1920 images:
+
+```sh
+node scripts/story.js stories            # the images to post
+node scripts/story.js stories --guide    # where Instagram's controls and the link sticker sit
+```
+
+To publish the page: fill in the cards, remove its `noindex` line, and add
+`cp cards.html cards-data.js _site/` to the Assemble step in `pages.yml`. It will be
+served at `/cards.html`.
 
 
 ## Checking your work

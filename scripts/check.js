@@ -25,10 +25,11 @@ function chromePath() {
   const note = m => { fails++; console.log('  FAIL ' + m); };
 
   // 1. every web page, both themes, desktop + phone
-  const web = ['index', 'early', 'teaser', 'privacy', 'terms', 'emails', '404'];
+  const web = ['index', 'early', 'teaser', 'privacy', 'terms', 'emails', '404', 'cards'];
+  const jobs = [];
   for (const scheme of ['light', 'dark']) {
     for (const name of web) {
-      for (const w of [1440, 390]) {
+      for (const w of [1440, 390]) jobs.push(async () => {
         const ctx = await b.newContext({ viewport: { width: w, height: 900 }, colorScheme: scheme });
         const p = await ctx.newPage();
         const errs = [];
@@ -40,9 +41,11 @@ function chromePath() {
         if (ov > 0) note(name + ' ' + scheme + ' @' + w + ' overflows ' + ov + 'px');
         if (errs.length) note(name + ' ' + scheme + ' @' + w + ' js: ' + errs[0]);
         await ctx.close();
-      }
+      });
     }
   }
+  // pages do not depend on each other, so check four at a time
+  await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await jobs.shift()(); }));
   console.log('web pages: ' + (web.length * 4) + ' combinations checked');
 
   // 2. print documents — page count and nothing clipped
@@ -96,6 +99,34 @@ function chromePath() {
     if (!/^https:\/\/(docs\.google\.com\/forms|forms\.gle)\//.test(href)) note(id + ' does not link to the interest form');
   }
   console.log('early-access buttons linked');
+  // 4b. cards: a button is live only when that card has both a link and a check date
+  await p.goto('file://' + ROOT + '/cards.html', { waitUntil: 'networkidle' });
+  const cards = await p.evaluate(() => window.SAV_CARDS.map((c, i) => {
+    const a = document.querySelectorAll('.tk .btn')[i];
+    return { name: c.name, ready: window.SAV_READY(c), live: !!a.href && a.getAttribute('aria-disabled') !== 'true' };
+  }));
+  for (const c of cards) if (c.ready !== c.live) note(c.name + ': button state does not match its data');
+  // and no story text may spill out of its column
+  await p.setViewportSize({ width: 1080, height: 1920 });
+  for (let i = 1; i <= cards.length; i++) {
+    await p.goto('file://' + ROOT + '/story.html?card=' + i, { waitUntil: 'networkidle' });
+    await p.evaluate(() => document.fonts.ready);
+    const bad = await p.evaluate(() => {
+      const box = s => document.querySelector(s).getBoundingClientRect();
+      // measure the text itself; the ticket's punched notches overhang on purpose
+      const spills = [...document.querySelectorAll('.tk > div')].some(d => {
+        const col = d.getBoundingClientRect();
+        const r = document.createRange();
+        r.selectNodeContents(d);
+        return [...r.getClientRects()].some(t => t.left < col.left || t.right > col.right || t.top < col.top || t.bottom > col.bottom);
+      });
+      const face = document.querySelector('.face');
+      return spills || face.scrollWidth > face.clientWidth || face.scrollHeight > face.clientHeight ||
+        box('.head').bottom > box('.tk').top || box('.paid').bottom > 1318 || box('.terms').bottom > 1620;
+    });
+    if (bad) note('story ' + i + ' has text outside its space');
+  }
+  console.log('cards: ' + cards.length + ' checked, ' + cards.filter(c => c.live).length + ' live');
   await b.close();
 
   // 5. static assets

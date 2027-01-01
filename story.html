@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<meta name="robots" content="noindex">
+<title>SavvyAviator — card story template</title>
+<!-- 1080 x 1920. story.html?card=1 picks the card from cards-data.js.
+     Add &guide=1 to see the areas Instagram covers and where the link sticker goes.
+     Export with: node scripts/story.js -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{--ink:#14201A; --ink-2:#4A5A52; --stamp:#C33A12; --cream:#FFF7F3; --good:#1E6F4C;
+  --display:"Archivo","Archivo Black",system-ui,sans-serif; --body:"Instrument Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box; margin:0}
+html,body{width:1080px; height:1920px; overflow:hidden}
+body{background:var(--stamp); color:var(--ink); font-family:var(--body); position:relative}
+.abs{position:absolute; left:66px; right:66px}
+.brand{top:276px; color:var(--cream); font-family:var(--display); font-weight:900; font-stretch:122%; font-size:38px; letter-spacing:-.015em}
+.head{top:352px; color:var(--cream); font-family:var(--display); font-weight:800; font-stretch:112%; font-size:82px; line-height:1; letter-spacing:-.025em; text-wrap:balance}
+.tk{top:566px; left:40px; right:40px; height:560px; background:var(--cream); border-radius:26px;
+  display:grid; grid-template-columns:292px 330px 378px}
+.tk > div{padding:0 26px; display:flex; flex-direction:column; justify-content:center; min-width:0; position:relative}
+.tk > div + div{border-left:5px dashed var(--stamp)}
+.tk > div + div::before,.tk > div + div::after{content:""; position:absolute; left:-27px; width:50px; height:50px; border-radius:50%; background:var(--stamp)}
+.tk > div + div::before{top:-25px} .tk > div + div::after{bottom:-25px}
+.face{width:236px; height:374px; border-radius:20px; color:#fff; padding:24px 22px; display:flex; flex-direction:column;
+  justify-content:space-between; transform:rotate(-4deg); box-shadow:0 24px 36px -18px rgba(20,32,26,.7)}
+.chip{width:50px; height:62px; border-radius:9px; background:linear-gradient(135deg,#EBD9A6,#B7985A)}
+.face small{font-size:25px; font-weight:600}
+.face b{font-family:var(--display); font-weight:800; font-stretch:106%; font-size:33px; line-height:1.08}
+.lab{font-size:27px; line-height:1.25; color:var(--ink-2); font-weight:500}
+.big{font-family:var(--display); font-weight:900; font-size:78px; line-height:1; letter-spacing:-.035em; color:var(--stamp); margin-top:14px; white-space:nowrap}
+.big.long{font-size:65px}
+.unit{font-family:var(--display); font-weight:800; font-size:40px; line-height:1.1; margin-bottom:22px}
+.city{font-family:var(--display); font-weight:800; font-stretch:106%; font-size:50px; line-height:1.02; letter-spacing:-.02em; margin:12px 0 10px}
+.cash{font-family:var(--display); font-weight:900; font-size:72px; line-height:1.1; letter-spacing:-.03em; margin-bottom:12px}
+.pay{font-size:27px; line-height:1.25; font-weight:700; color:var(--good)}
+.paid{top:1162px; background:var(--ink); color:var(--cream); border-radius:14px; padding:22px 28px; font-size:33px; line-height:1.28; font-weight:600}
+.terms{top:1464px; color:var(--cream); font-size:26px; line-height:1.35; font-weight:500}
+.sample{position:absolute; z-index:3; top:512px; right:58px; transform:rotate(5deg); background:var(--ink); color:var(--cream); border:4px solid var(--cream);
+  font-family:var(--mono); font-weight:600; font-size:30px; padding:10px 22px; border-radius:8px}
+.guide{display:none; position:absolute; left:0; right:0; align-items:center; justify-content:center; color:#fff; font-size:30px; font-weight:600; background:rgba(0,0,0,.45)}
+.g .guide{display:flex}
+.sticker{left:220px; right:220px; top:1318px; height:116px; border:4px dashed #fff; border-radius:20px; background:none}
+</style>
+</head>
+<body>
+<div class="abs brand">SavvyAviator</div>
+<h1 class="abs head" id="head"></h1>
+<div class="sample" id="sample">SAMPLE</div>
+<div class="abs tk">
+  <div><div class="face" id="face"><small id="issuer"></small><span class="chip"></span><b id="name"></b></div></div>
+  <div><span class="lab">Sign-up bonus</span><span class="big" id="bonus"></span><span class="unit" id="unit"></span><span class="lab" id="spend"></span><span class="lab" id="fee"></span></div>
+  <div><span class="lab" id="cabin"></span><span class="city" id="city"></span><span class="lab" id="cashlab"></span><span class="cash" id="cash"></span><span class="pay" id="pay"></span></div>
+</div>
+<p class="abs paid">Paid link: I earn a referral bonus if you apply through it and are approved.</p>
+<p class="abs terms" id="terms"></p>
+<div class="guide" style="top:0;height:269px">Instagram puts your name here</div>
+<div class="guide sticker">Link sticker goes here</div>
+<div class="guide" style="bottom:0;height:300px">Instagram puts the reply bar here</div>
+<script src="cards-data.js"></script>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  var c = window.SAV_CARDS[(+q.get("card") || 1) - 1], f = c.flight, ready = window.SAV_READY(c);
+  function t(id, v){ document.getElementById(id).textContent = v; }
+  t("head", q.get("head") || "This bonus can help you fly business.");
+  t("issuer", c.issuer); t("name", c.name); t("bonus", c.bonus); t("unit", c.unit); t("spend", c.spend); t("fee", c.fee);
+  if(c.bonus.length > 6) document.getElementById("bonus").className = "big long";   // six figures, e.g. 100,000
+  t("cabin", f.cabin); t("city", f.origin + " to " + f.city);
+  t("cashlab", f.booked ? "Cash price when booked" : "Estimated cash price"); t("cash", f.cash);
+  t("pay", (f.booked ? "Booked for " : "About ") + f.points + " " + f.program + " + " + f.taxes);
+  t("terms", (ready ? "Offer checked " + c.checked + ". " : "") + "One-way fare. Bank terms apply. Award prices and seats change, and a bonus may not cover the whole fare.");
+  document.getElementById("face").style.background = "linear-gradient(160deg," + c.face[0] + "," + c.face[1] + ")";
+  document.getElementById("sample").hidden = ready;
+  if(ready) document.getElementById("sample").style.display = "none";
+  if(q.get("guide")) document.body.className = "g";
+})();
+</script>
+</body>
+</html>
