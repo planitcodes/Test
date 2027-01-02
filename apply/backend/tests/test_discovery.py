@@ -2,6 +2,7 @@ import pytest
 from sqlalchemy import func, select
 
 from apply_app import net
+from apply_app.discovery import connectors
 from apply_app.discovery.classify import (
     canonical_url,
     categorize,
@@ -103,6 +104,16 @@ def test_workday_searches_large_employers(s, server, make_company):
     assert (r.found, r.new, r.filtered) == (3, 1, 2)
     j = s.scalar(select(Job))
     assert j.location == "Boston, MA; Remote - New York" and j.remote
+
+
+def test_workday_bullets_in_any_order():
+    f = connectors._workday_bullets
+    assert f({"bulletFields": ["Norwood, Massachusetts", "Quality", "R20395"]}, "/p") == (
+        "R20395",
+        "Norwood, Massachusetts",
+    )
+    assert f({"bulletFields": ["R-261980"]}, "/p") == ("R-261980", "")
+    assert f({"bulletFields": ["Quality"]}, "/p") == ("/p", "")
 
 
 def test_workday_maintenance_is_retried_later(s, server, make_company):

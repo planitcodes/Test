@@ -2,6 +2,7 @@ import pytest
 
 from apply_app import ai, crypto
 from apply_app.models import Application, Job, Resume
+from apply_app.profile import Compensation, save_profile
 from apply_app.resumes import make_cover_letter, select_resume, unsupported_claims
 from apply_app.scoring import WEIGHTS, decide, score_job
 from apply_app.settings_store import AppSettings, save_settings
@@ -80,6 +81,44 @@ def test_pharmacist_license_is_weighed(s, profile, text, low, high):
     j = job(s, description=text)
     score_job(s, j)
     assert low <= j.score_detail["dimensions"]["qualifications"]["score"] <= high
+
+
+def test_pay_below_the_minimum_lowers_the_score(s, profile):
+    def score(top, minimum):
+        save_profile(s, profile.model_copy(update={"compensation": Compensation(minimum=minimum)}))
+        j = job(s, comp_min=100000, comp_max=top)
+        score_job(s, j)
+        return j.score, " ".join(j.score_detail["concerns"])
+
+    base = score(130000, None)[0]
+    assert score(170000, 166400)[0] == base
+    low, why = score(130000, 166400)
+    assert low == base - 10 and "up to $130,000; your minimum is $166,400" in why
+
+
+def test_jobs_for_another_level_state_or_background(s, profile):
+    def screen(**kw):
+        j = job(s, **kw)
+        score_job(s, j)
+        return j.score, " ".join(j.score_detail["concerns"])
+
+    assert screen(description="High school diploma or GED required. Prior authorization intake.")[0] <= 50
+    assert "license in Ohio" in screen(description="Active pharmacist license in Ohio is required")[1]
+    assert "listed for Florida" in screen(location="Remote-FL", remote=True)[1]
+    assert "listed for Texas" in screen(location="Field Worker - USA", title="MSL, Oncology, Texas")[1]
+    assert "earlier MSL experience" in screen(description="2+ years of experience as a Medical Science Liaison")[1]
+
+
+def test_years_follow_the_degree(s, profile):
+    either = "Basic Qualifications\nDoctorate degree{}\nOR\nMaster's degree and 9 years of experience"
+
+    def reason(extra):
+        j = job(s, min_years=9, description=either.format(extra))
+        score_job(s, j)
+        return j.score_detail["dimensions"]["experience"]["reason"]
+
+    assert "Accepts a doctorate" in reason("")
+    assert "Asks for 2+ years" in reason(" and 2 years of access experience")
 
 
 def test_thresholds(s):

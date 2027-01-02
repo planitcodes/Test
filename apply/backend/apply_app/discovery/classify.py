@@ -139,11 +139,29 @@ def seniority_of(title: str) -> str:
 
 
 _YEARS = re.compile(
-    r"(\d{1,2})\s*(?:\+|plus)?\s*(?:(?:-|–|—|to)\s*(\d{1,2})\s*\+?)?\s*(?:years?|yrs?)\b(?![- ]old)([^.\n]{0,60})", re.I
+    r"(\d{1,2})\s*(?:\+|plus|or more)?\s*(?:(?:-|–|—|to)\s*(\d{1,2})\s*\+?)?\s*(?:years?|yrs?)\b(?![- ]old)([^.\n]{0,60})",
+    re.I,
 )
 
 
+_PREFERRED = re.compile(r"^\W*(preferred|desired|nice to have|bonus)\b[^.\n]{0,40}$", re.I | re.M)
+_REQUIRED = re.compile(r"^\W*(required|minimum|basic|must have)\b[^.\n]{0,40}$", re.I | re.M)
+
+
+def required_part(description: str) -> str:
+    """Without the sections headed "Preferred"."""
+    out, rest = "", description
+    while m := _PREFERRED.search(rest):
+        out += rest[: m.start()] + "\n"
+        again = _REQUIRED.search(rest, m.end())
+        if not again:
+            return out
+        rest = rest[again.start() :]
+    return out + rest
+
+
 def min_years(description: str) -> float | None:
+    description = required_part(description)
     found = [
         int(m[1])
         for m in _YEARS.finditer(description)
@@ -152,19 +170,30 @@ def min_years(description: str) -> float | None:
     return float(found[0]) if found else None
 
 
-_MONEY = re.compile(
-    r"(?:US)?\$\s?(\d{1,3}(?:,\d{3})+|\d{2,3}(?:\.\d+)?\s?[kK]|\d{5,7})\s*(?:-|–|—|to|and)+\s*(?:US)?\$?\s?(\d{1,3}(?:,\d{3})+|\d{2,3}(?:\.\d+)?\s?[kK]|\d{5,7})"
+_SUM = r"(\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\d{2,3}(?:\.\d+)?\s?[kK]|\d{5,7}(?:\.\d{2})?)"
+_DASH = r"(?:\s*(?:-|–|—|to|and))+\s*(?:US)?\$?\s?"
+_MONEY = re.compile(rf"(?:US)?\$\s?{_SUM}{_DASH}{_SUM}")
+_USD = re.compile(rf"(?<![\d,.]){_SUM}\s?USD{_DASH}{_SUM}\s?USD")
+_RATE = re.compile(
+    rf"\$\s?(\d{{2,3}}(?:\.\d{{1,4}})?)(?:\s?/\s?(?:hr|hour))?{_DASH}(\d{{2,3}}(?:\.\d{{1,4}})?)(?![\d,.]*\d|\s?[kKmMbB]\b)"
 )
+_HOUR = re.compile(r"hourly|per hour|an hour|/\s?(hr|hour)\b", re.I)
+HOURS_PER_YEAR = 2080
 
 
 def compensation(description: str) -> tuple[int | None, int | None]:
-    """The first annual-looking range. Amounts such as "$50M to $500M" never match."""
-    for m in _MONEY.finditer(description):
+    """The first annual-looking range, or an hourly one as full-time pay. "$50M to $500M" never matches."""
+    description = re.sub(r"(\d)\.(\d{3}),00\b", r"\1,\2", description)  # "$146.250,00"
+    for m in [*_MONEY.finditer(description), *_USD.finditer(description)]:
         lo, hi = (_amount(g) for g in m.groups())
         if 20_000 <= lo <= hi <= 3_000_000 and not re.match(
             r"\s?(m\b|mm|million|b\b|bn|billion)", description[m.end() :], re.I
         ):
             return lo, hi
+    for m in _RATE.finditer(description):
+        lo, hi = (float(g) for g in m.groups())
+        if 15 <= lo <= hi <= 300 and _HOUR.search(description[max(0, m.start() - 80) : m.end() + 120]):
+            return round(lo * HOURS_PER_YEAR), round(hi * HOURS_PER_YEAR)
     return None, None
 
 

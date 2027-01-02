@@ -10,7 +10,8 @@ import re
 from sqlalchemy.orm import Session
 
 from .ai import AIError, get_ai
-from .discovery.service import location_matches
+from .discovery.classify import required_part
+from .discovery.places import STATES, license_states, location_matches, remote_states, states_in
 from .logs import log
 from .models import AppStatus, Job, utcnow
 from .profile import CandidateProfile, get_profile
@@ -52,9 +53,36 @@ _OTHER_LICENSE = re.compile(
 )
 
 
+_ENTRY = re.compile(
+    r"(high school|\bhs) diploma[^.\n]{0,25}\brequired|\brequires?:?[^.\n]{0,10}(high school|\bhs) diploma|high school diploma or ged[^.\n]{0,15}required",
+    re.I,
+)
+# Years in the same kind of job, which years as a pharmacist do not meet.
+_SAME_JOB = re.compile(
+    r"\d\+?[^.\n]{0,30}\b(?:years?|months?|year)\b[^.\n]{0,45}?\b(?:as an? |in |of )(?:a |an )?(?:[\w-]+ )?(medical science liaison|msl|managed care|utilization management|prior authorization|field reimbursement|health plan|pbm)\b",
+    re.I,
+)
+
+
+# "Doctorate degree, or Master's and 3 years, or Bachelor's and 5": the years depend on the degree.
+_DOCTORATE_YEARS = re.compile(
+    r"^\W*(?:doctorate|doctoral)(?: degree)?(?:,? (?:and|&|\+|with) (\d{1,2})\+? years?[^\n]*|(?:,? or)?\W*)$",
+    re.I | re.M,
+)
+
+
+def _years_needed(p: CandidateProfile, job: Job) -> float | None:
+    m = _DOCTORATE_YEARS.search(job.description or "")
+    if m and re.search(r"doctor|pharm\.?\s?d|ph\.?\s?d", " ".join(e.degree for e in p.education), re.I):
+        return float(m[1] or 0)
+    return job.min_years
+
+
 def _qualifications(p: CandidateProfile, text: str) -> tuple[int, str]:
     mine = " ".join([*p.licenses, *(f"{e.degree} {e.field}" for e in p.education)])
     pharmacist = bool(_PHARMACIST.search(mine))
+    if pharmacist and _ENTRY.search(text):
+        return 15, "Asks only for a high school diploma, so it is probably below a pharmacist's level and pay"
     if _PHARMACIST.search(text):
         return (
             (100, "Asks for a pharmacist, and you are one") if pharmacist else (25, "Asks for a pharmacist or PharmD")
@@ -99,13 +127,18 @@ def local_screen(p: CandidateProfile, job: Job) -> dict:
     found = (re.search(rf"\b{re.escape(k)}\w*", history) for k in _RELATED.get(job.category, ()))
     related = [m.group(0) for m in found if m]
     years_ok = None
-    if job.min_years is None or p.years_experience is None:
+    needed = _years_needed(p, job)
+    if needed is None or p.years_experience is None:
         base, why = NEUTRAL, "The posting or profile gives no years of experience"
     else:
-        gap = p.years_experience - job.min_years
+        gap = p.years_experience - needed
         years_ok = gap >= 0
         base = 90 if 0 <= gap <= 4 else 70 if gap > 4 else max(20, 75 + int(gap * 20))
-        why = f"Asks for {job.min_years:g}+ years; you have {p.years_experience:g}"
+        why = (
+            f"Asks for {needed:g}+ years; you have {p.years_experience:g}"
+            if needed
+            else "Accepts a doctorate in place of years of experience; check its other requirements"
+        )
         if not years_ok:
             concerns.append(why)
     if p.employment:
@@ -115,6 +148,12 @@ def local_screen(p: CandidateProfile, job: Job) -> dict:
             if related
             else "; your history does not mention this field"
         )
+    same = _SAME_JOB.search(required_part(job.description or ""))
+    titles = " ".join(f"{e.title} {e.employer}" for e in p.employment).lower()
+    if same and p.employment and same[1].lower() not in titles:
+        need = "MSL" if same[1].lower() in ("msl", "medical science liaison") else same[1].lower()
+        concerns.append(f"Asks for earlier {need} experience. Check that yours counts")
+        base = min(base, 55)
     d["experience"] = (base, why)
 
     if not job.seniority or not p.target_seniorities:
@@ -141,9 +180,18 @@ def local_screen(p: CandidateProfile, job: Job) -> dict:
         else (45, "None of your target industries are mentioned")
     )  # fmt: skip
 
+    place = job.location or ""
+    if (job.remote or re.search(r"field|home worker", place, re.I)) and not states_in(place):
+        place = f"Remote, {job.title}"  # the territory is only in the title
     if not p.preferred_locations:
         d["location"] = (NEUTRAL, "No preferred locations set")
-    elif job.remote or location_matches(p.preferred_locations, job.location):
+    elif (tied := remote_states(place) - states_in(f"{p.address.state}, {p.address.state}")) and not location_matches(
+        p.preferred_locations, place
+    ):
+        where = ", ".join(sorted(STATES[s] for s in tied))
+        d["location"] = (55 if p.willing_to_relocate else 15, f"Remote, but listed for {where}")
+        concerns.append(f"Remote, but listed for {where}. Check whether you must live there")
+    elif job.remote or location_matches(p.preferred_locations, place):
         d["location"] = (100, "Remote" if job.remote else f"{job.location} is a preferred location")
     else:
         ok = p.willing_to_relocate is True
@@ -156,6 +204,10 @@ def local_screen(p: CandidateProfile, job: Job) -> dict:
             concerns.append(f"Located in {job.location or 'an unknown place'}")
 
     d["qualifications"] = _qualifications(p, text)
+    asked = license_states(job.description or "")
+    mine = set().union(*(states_in(x) for x in p.licenses)) if p.licenses else set()
+    if asked and mine and not asked & mine:
+        concerns.append(f"Asks for a pharmacist license in {', '.join(sorted(STATES[s] for s in asked))}")
     if d["qualifications"][0] < 40:
         concerns.append(d["qualifications"][1])
 
@@ -195,6 +247,20 @@ def total(detail: dict) -> int:
     return round(sum(WEIGHTS[k] * max(0, min(100, dims[k]["score"])) for k in WEIGHTS) / sum(WEIGHTS.values()))
 
 
+def adjust(score: int, detail: dict, p: CandidateProfile, job: Job) -> int:
+    """Facts that outweigh a good average."""
+    if p.requires_sponsorship and _NO_SPONSOR.search(job.description):
+        detail["concerns"].insert(0, "The posting says it does not sponsor work visas, and you require sponsorship")
+        score = min(score, 50)
+    if _ENTRY.search(job.description) and _qualifications(p, "pharmacist")[0] == 100:
+        score = min(score, 50)
+    floor = p.compensation.minimum
+    if floor and job.comp_max and job.comp_max < floor and (job.comp_currency or "USD") == p.compensation.currency:
+        detail["concerns"].insert(0, f"Pays up to ${job.comp_max:,}; your minimum is ${floor:,}")
+        score = max(0, score - 10)
+    return score
+
+
 def decide(score: int, s: AppSettings) -> str:
     return "eligible" if score >= s.thresholds.eligible else "review" if score >= s.thresholds.review else "skip"
 
@@ -226,10 +292,7 @@ def score_job(db: Session, job: Job) -> None:
         except AIError as e:
             log(__name__, logging.WARNING, "AI screening failed; kept the local score", job=job.id, error=str(e))
             detail["concerns"].append(f"AI screening unavailable: {e}")
-    score = total(detail)
-    if profile.requires_sponsorship and _NO_SPONSOR.search(job.description):
-        detail["concerns"].insert(0, "The posting says it does not sponsor work visas, and you require sponsorship")
-        score = min(score, 50)
+    score = adjust(total(detail), detail, profile, job)
     job.score, job.score_detail, job.score_engine, job.scored_at = score, detail, engine, utcnow()
     apply_decision(job, settings)
 

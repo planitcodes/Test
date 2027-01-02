@@ -24,16 +24,13 @@ from .classify import (
     seniority_of,
 )
 from .connectors import CONNECTORS, Board, Posting
+from .places import location_matches
 
 CLOSE_AFTER = timedelta(days=3)
 
 
 def _has(words: list[str], text: str) -> bool:
     return any(re.search(rf"(?<!\w){re.escape(w.strip())}(?!\w)", text, re.I) for w in words if w.strip())
-
-
-def location_matches(wanted: list[str], location: str) -> bool:
-    return not wanted or _has([w.split(",")[0] for w in wanted], location)
 
 
 def reject_early(p: Posting, f: Filters, industry: str) -> str:
@@ -46,7 +43,7 @@ def reject_early(p: Posting, f: Filters, industry: str) -> str:
         return "other profession"
     if f.us_only and outside_us(p.location, p.country):
         return "outside the US"
-    unknown = re.fullmatch(r"\d+ Locations", p.location)  # the detail page lists them
+    unknown = not p.location or re.fullmatch(r"\d+ Locations", p.location)  # the detail page lists them
     if not (unknown or location_matches(f.locations, p.location) or (f.include_remote and p.remote)):
         return "location"
     sen = seniority_of(p.title)

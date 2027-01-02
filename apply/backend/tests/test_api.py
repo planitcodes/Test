@@ -95,6 +95,15 @@ def test_profile_roundtrip_and_validation(c):
     assert c.put("/api/profile", json=PROFILE | {"surprise": 1}).status_code == 422
 
 
+def test_profile_file_is_checked_without_saving(c):
+    got = c.post(
+        "/api/profile/check", json={"first_name": "Sam", "licenses": ["California Registered Pharmacist"]}
+    ).json()
+    assert got["profile"]["first_name"] == "Sam" and got["profile"]["years_experience"] is None
+    assert c.get("/api/profile").json()["profile"]["first_name"] == ""
+    assert c.post("/api/profile/check", json={"frist_name": "Sam"}).status_code == 422
+
+
 def test_settings_validation_and_rethreshold(c, make_job):
     i = make_job("/a", status="discovered")
     cfg = c.get("/api/settings").json()["settings"]

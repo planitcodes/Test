@@ -77,7 +77,7 @@ export function Jobs() {
             <Input value={f.industry} onChange={set("industry")} />
           </Field>
           <Field label="Pay of at least">
-            <Input type="number" min={0} step={5000} placeholder="150000" value={f.min_comp} onChange={set("min_comp")} />
+            <Input type="number" min={0} step={1} placeholder="150000" value={f.min_comp} onChange={set("min_comp")} />
           </Field>
           <Field label="Asks for at most (years)">
             <Input type="number" min={0} value={f.max_years} onChange={set("max_years")} />

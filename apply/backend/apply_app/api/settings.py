@@ -134,6 +134,12 @@ def put_profile(body: CandidateProfile, db: Session = Depends(get_db)):
     return {"missing": body.missing(), "computed_years": computed_years(body)}
 
 
+@router.post("/profile/check")
+def check_profile(body: CandidateProfile):
+    """Validates a profile file for the form. Saves nothing."""
+    return {"profile": body.model_dump()}
+
+
 # --- resumes and templates -----------------------------------------------------------------
 
 

@@ -155,7 +155,7 @@ export function Filters() {
                   <ListInput value={v.filters.industries} onChange={(industries) => set("filters", { industries })} />
                 </Field>
                 <Field label="Pay of at least" hint="Postings that state no pay are kept.">
-                  <NumberInput min={0} step={5000} value={v.filters.min_compensation} onChange={(min_compensation) => set("filters", { min_compensation })} />
+                  <NumberInput min={0} step={1} value={v.filters.min_compensation} onChange={(min_compensation) => set("filters", { min_compensation })} />
                 </Field>
                 <Field label="Asks for at most (years)">
                   <NumberInput min={0} step={0.5} value={v.filters.max_required_years} onChange={(max_required_years) => set("filters", { max_required_years })} />

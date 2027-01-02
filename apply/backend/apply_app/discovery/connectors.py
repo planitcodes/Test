@@ -19,7 +19,7 @@ from defusedxml import ElementTree
 from ..config import env
 from ..net import Fetcher
 from ..queue import PermanentError
-from .classify import SEARCH_TERMS, clean_html, parse_date
+from .classify import HOURS_PER_YEAR, SEARCH_TERMS, clean_html, parse_date
 
 MAX_POSTINGS = 2000
 # Above this, search for the wanted fields instead of reading everything.
@@ -93,6 +93,13 @@ def workday_token(url: str) -> str:
     return f"{(p.hostname or '').split('.')[0]}/{parts[0]}" if parts else ""
 
 
+def _workday_bullets(j: dict, path: str) -> tuple[str, str]:
+    """(requisition number, place). Employers choose what the bullets show, so neither has a fixed position."""
+    bullets = [str(x) for x in j.get("bulletFields") or [] if x]
+    ref = next((x for x in bullets if re.fullmatch(r"[\w-]*\d[\w-]*", x)), path)
+    return ref, next((x for x in bullets if re.search(r"[^\W\d], [^\W\d]", x)), "")
+
+
 def _greenhouse_form(token: str, j: dict) -> str:
     """Firms that embed Greenhouse link to their own page; this is the form inside it."""
     u = urlsplit(j["absolute_url"])
@@ -126,7 +133,8 @@ def lever(f: Fetcher, b: Board) -> Iterator[Posting]:
         cat, pay = j.get("categories") or {}, j.get("salaryRange") or {}
         sections = "".join(f"<h3>{x.get('text', '')}</h3><ul>{x.get('content', '')}</ul>" for x in j.get("lists") or [])
         loc = ", ".join(cat.get("allLocations") or []) or cat.get("location") or ""
-        yearly = "year" in (pay.get("interval") or "year")
+        interval = pay.get("interval") or "year"
+        times = 1 if "year" in interval else HOURS_PER_YEAR if "hour" in interval else 0
         yield Posting(
             external_id=f"{b.token}:{j['id']}",
             title=j["text"],
@@ -136,8 +144,8 @@ def lever(f: Fetcher, b: Board) -> Iterator[Posting]:
             remote=j.get("workplaceType") == "remote" or "remote" in loc.lower(),
             description=clean_html((j.get("description") or "") + sections + (j.get("additional") or "")),
             department=" / ".join(x for x in (cat.get("department"), cat.get("team")) if x),
-            comp_min=_int(pay.get("min")) if yearly else None,
-            comp_max=_int(pay.get("max")) if yearly else None,
+            comp_min=_int((pay.get("min") or 0) * times) or None,
+            comp_max=_int((pay.get("max") or 0) * times) or None,
             comp_currency=pay.get("currency") or "",
             posted_at=parse_date(j.get("createdAt")),
         )
@@ -241,16 +249,17 @@ def workday(f: Fetcher, b: Board) -> Iterator[Posting]:
                 info = f.json(f"{api}{path}").get("jobPostingInfo") or {}
                 posting = made[path]
                 posting.country = (info.get("country") or {}).get("descriptor") or ""
-                if re.fullmatch(r"\d+ Locations", posting.location):
+                if not posting.location or re.fullmatch(r"\d+ Locations", posting.location):
                     posting.location = "; ".join([info.get("location") or "", *(info.get("additionalLocations") or [])])
                 posting.remote = (
                     posting.remote or "remote" in f"{info.get('remoteType') or ''} {posting.location}".lower()
                 )
                 return clean_html(info.get("jobDescription") or "")
 
-            loc = j.get("locationsText") or ""
+            ref, place = _workday_bullets(j, path)
+            loc = j.get("locationsText") or place
             made[path] = Posting(
-                external_id=f"{tenant}/{site}:{(j.get('bulletFields') or [path])[0]}",
+                external_id=f"{tenant}/{site}:{ref}",
                 title=j["title"],
                 url=f"{origin}/{site}{path}"
                 if "myworkdaysite" not in p.netloc

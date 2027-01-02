@@ -2,7 +2,7 @@
 
 **No application has been filled in or sent on a live site.** "Mock-tested" means it passes automated tests against a local imitation written for this project, from knowledge of how those sites are built. A real site may differ.
 
-"Live" means APPLY read real public job feeds in January 2027, without opening an application: 25 employer boards on Greenhouse and Lever, two on Ashby, and five on Workday (Merck, GSK, Cigna, Humana, Centene).
+"Live" means APPLY read real public job feeds in January 2027, without opening an application: 25 employer boards on Greenhouse and Lever, two on Ashby, and 13 on Workday (Merck, GSK, AstraZeneca, Pfizer, Sanofi, Moderna, Amgen, CVS, Elevance, Cigna, Humana, Centene, McKesson).
 
 APPLY has also opened three real application forms, two on Greenhouse and one on Lever, and read them without typing or sending anything. It found the form, the Submit button and the right answer for the standard questions. Parts that those sites load from other servers were blocked in that test, so their dropdowns are not proven.
 

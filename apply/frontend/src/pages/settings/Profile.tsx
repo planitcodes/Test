@@ -16,6 +16,14 @@ type P = {
 const SCHOOL: Education = { school: "", degree: "", field: "", gpa: "", start: "", end: "", honors: "" };
 const JOB: Employment = { employer: "", title: "", location: "", start: "", end: "", current: false, description: "" };
 
+const readJson = async (file: File): Promise<unknown> => {
+  try {
+    return JSON.parse(await file.text());
+  } catch {
+    throw new Error("That is not a profile file.");
+  }
+};
+
 const YesNo = ({ value, onChange }: { value: boolean | null; onChange: (v: boolean | null) => void }) => (
   <Select
     value={value === null ? "" : value ? "yes" : "no"}
@@ -55,6 +63,24 @@ export function Profile() {
                 APPLY answers applications from these facts and nothing else. Anything you leave out becomes a question for you.
                 {!!d.missing.length && <span className="mt-1 block text-warn">Still missing: {d.missing.join(", ").toLowerCase()}.</span>}
               </p>
+              <label className="mb-6 block text-dim">
+                Have a profile file? Load it here, check it, then save.
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  className="mt-2 block text-sm"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    void act(async () => {
+                      const { profile } = await api.post<{ profile: P }>("/profile/check", await readJson(file));
+                      setP(profile);
+                      setRound((n) => n + 1);
+                    }, "Loaded. Check it, then save.");
+                  }}
+                />
+              </label>
               <Section title="Contact">
                 <Grid>
                   <Field label="First name"><Input {...text("first_name")} /></Field>
@@ -141,8 +167,8 @@ export function Profile() {
                     <Field label="Preferred locations" hint="Separate with commas."><ListInput value={p.preferred_locations} onChange={(preferred_locations) => set({ preferred_locations })} /></Field>
                     <Field label="Target seniority" hint="Such as Pharmacist or liaison, Manager. Use the names in Job filters."><ListInput value={p.target_seniorities} onChange={(target_seniorities) => set({ target_seniorities })} /></Field>
                     <Field label="Target industries"><ListInput value={p.target_industries} onChange={(target_industries) => set({ target_industries })} /></Field>
-                    <Field label="Minimum pay (USD)" hint="For scoring. Not shown to employers."><NumberInput min={0} step={1000} value={p.compensation.minimum} onChange={(minimum) => set({ compensation: { ...p.compensation, minimum } })} /></Field>
-                    <Field label="Target pay (USD)"><NumberInput min={0} step={1000} value={p.compensation.target} onChange={(target) => set({ compensation: { ...p.compensation, target } })} /></Field>
+                    <Field label="Minimum pay (USD)" hint="A year, full time. $80 an hour is 166,400. Lower-paid jobs score lower. Not shown to employers."><NumberInput min={0} step={1} value={p.compensation.minimum} onChange={(minimum) => set({ compensation: { ...p.compensation, minimum } })} /></Field>
+                    <Field label="Target pay (USD)"><NumberInput min={0} step={1} value={p.compensation.target} onChange={(target) => set({ compensation: { ...p.compensation, target } })} /></Field>
                     <Field label="Answer to pay questions" hint="Sent when a form asks for free text. Empty: your target pay."><Input value={p.compensation.statement} onChange={(e) => set({ compensation: { ...p.compensation, statement: e.target.value } })} /></Field>
                   </Grid>
                 </div>
