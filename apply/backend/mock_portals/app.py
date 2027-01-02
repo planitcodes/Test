@@ -124,6 +124,18 @@ def ef_detail(jid: int):
     return {"job_description": "<p>GP-led secondaries. 2+ years of experience in private equity.</p>"}
 
 
+@app.get("/mock")
+def mock_state():
+    """For rehearsals: what was "submitted", and which troubles are switched on."""
+    return {"submissions": S.submissions, "flags": S.flags}
+
+
+@app.post("/mock/{flag}/{value}")
+def mock_flag(flag: str, value: bool):
+    S.flags[flag] = value
+    return S.flags
+
+
 @app.get("/robots.txt")
 def robots():
     return Response("User-agent: *\nDisallow: /careers/private\n", media_type="text/plain")

@@ -1,0 +1,28 @@
+# A rehearsal against invented employer sites: nothing leaves your machine.
+#   docker compose -p apply-mock --env-file mock.env -f docker-compose.yml -f docker-compose.mock.yml up -d --build
+# It uses its own folders and port 8086, so your real data is untouched.
+x-mock: &mock
+  APPLY_ALLOW_PRIVATE_TARGETS: "true"
+  APPLY_SUBMIT_TEST_HOSTS: mock
+  APPLY_LIVE_SUBMISSION: "false"
+  APPLY_GREENHOUSE_API: http://mock:9100/gh-api
+  APPLY_LEVER_API: http://mock:9100/lever-api
+  APPLY_ASHBY_API: http://mock:9100/ashby-api
+  APPLY_SMARTRECRUITERS_API: http://mock:9100/sr-api
+  APPLY_GMAIL_API: http://mock:9100
+  APPLY_GOOGLE_TOKEN_URL: http://mock:9100/google/token
+  APPLY_GOOGLE_REVOKE_URL: http://mock:9100/google/revoke
+
+services:
+  mock:
+    image: apply-backend
+    user: "1000:1000"
+    networks: [internal]
+    volumes: ["./backend/mock_portals:/app/mock_portals:ro"]
+    command: ["uvicorn", "mock_portals.app:app", "--host", "0.0.0.0", "--port", "9100"]
+  backend:
+    environment: *mock
+  scheduler:
+    environment: *mock
+  browser:
+    environment: *mock

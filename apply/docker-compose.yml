@@ -1,0 +1,101 @@
+name: apply
+
+x-app: &app
+  restart: unless-stopped
+  init: true
+  user: "${APPLY_UID:-1000}:${APPLY_GID:-1000}"
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  networks: [internal]
+  volumes:
+    - "${APPLY_DATA_PATH:-./volumes/data}:/data"
+    - "${APPLY_SECRETS_PATH:-./volumes/secrets}:/secrets"
+  environment: &env
+    TZ: "${APPLY_TIMEZONE:-America/Los_Angeles}"
+    APPLY_TIMEZONE: "${APPLY_TIMEZONE:-America/Los_Angeles}"
+    APPLY_LIVE_SUBMISSION: "${APPLY_LIVE_SUBMISSION:-false}"
+    APPLY_COOKIE_SECURE: "${APPLY_COOKIE_SECURE:-false}"
+    APPLY_ALLOWED_ORIGINS: "${APPLY_ALLOWED_ORIGINS:-}"
+    APPLY_LOG_LEVEL: "${APPLY_LOG_LEVEL:-INFO}"
+    ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+
+services:
+  # Prepares the folders and the database, then exits.
+  migrate:
+    image: apply-backend
+    build: &backend-build
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    user: "0:0"
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    networks: [internal]
+    volumes:
+      - "${APPLY_DATA_PATH:-./volumes/data}:/data"
+      - "${APPLY_SECRETS_PATH:-./volumes/secrets}:/secrets"
+      - ./docker/init.sh:/init.sh:ro
+    environment:
+      APPLY_UID: "${APPLY_UID:-1000}"
+      APPLY_GID: "${APPLY_GID:-1000}"
+    command: ["sh", "/init.sh"]
+
+  backend:
+    <<: *app
+    image: apply-backend
+    build: *backend-build
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+
+  scheduler:
+    <<: *app
+    image: apply-backend
+    build: *backend-build
+    read_only: true
+    tmpfs: [/tmp]
+    stop_grace_period: 60s
+    command: ["python", "-m", "apply_app.service", "scheduler"]
+
+  browser:
+    <<: *app
+    image: apply-browser
+    build:
+      context: .
+      dockerfile: docker/browser.Dockerfile
+    shm_size: 1gb
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 6080), 3); socket.create_connection(('127.0.0.1', 5900), 3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+
+  # The only service reachable from outside Docker.
+  frontend:
+    image: apply-frontend
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [internal]
+    ports:
+      - "${APPLY_BIND_ADDRESS:-0.0.0.0}:${APPLY_PORT:-8085}:8085"
+    environment:
+      APPLY_ALLOWED_NETWORKS: "${APPLY_ALLOWED_NETWORKS:-}"
+    logging: *logging
+    depends_on:
+      backend: { condition: service_healthy }
+
+networks:
+  internal:

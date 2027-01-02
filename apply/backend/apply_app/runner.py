@@ -550,7 +550,9 @@ class Run:
         reason = self._may_submit_now()
         if reason:
             waiting = len(open_questions(a))
-            set_status(self.db, a, S.READY, f"{waiting} answer(s) to confirm" if waiting else reason)
+            set_status(
+                self.db, a, S.READY, f"{waiting} answer{'s' if waiting > 1 else ''} to confirm" if waiting else reason
+            )
             notify(self.db, "Ready for your review", f"{a.job.company}: {a.job.title}", "action", f"/review?id={a.id}")
             self.db.commit()
             return

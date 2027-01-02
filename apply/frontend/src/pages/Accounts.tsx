@@ -7,6 +7,8 @@ type Account = {
   id: number; employer: string; portal_url: string; ats: string; username: string; created_at: string; last_login_at: string | null;
   verification: string; status: string; last_error: string; session_state: string; session_saved_at: string | null; has_password: boolean;
 };
+const stateOf = (a: Account): [string, string] =>
+  a.status === "active" && !a.last_login_at ? ["Not used yet", "text-dim"] : (STATE[a.status] ?? [a.status, "text-dim"]);
 const STATE: Record<string, [string, string]> = {
   active: ["Working", "text-ink"],
   pending: ["Not finished", "text-warn"],
@@ -35,7 +37,7 @@ export function Accounts() {
                     <span className="block text-sm text-dim">{atsName(x.ats)}</span>
                   </span>
                   <span className="truncate text-dim max-md:hidden">{x.username}</span>
-                  <span className={STATE[x.status]?.[1]}>{STATE[x.status]?.[0] ?? x.status}</span>
+                  <span className={stateOf(x)[1]}>{stateOf(x)[0]}</span>
                   <span className="text-dim max-md:hidden">{SESSION[x.session_state]}</span>
                   <span className="text-right text-sm text-dim max-md:hidden">{x.last_login_at ? ago(x.last_login_at) : "Never used"}</span>
                 </button>
@@ -59,7 +61,7 @@ function Details({ a, onClose, reload }: { a: Account; onClose: () => void; relo
         <dt className="text-dim">Site</dt>
         <dd className="truncate"><External href={a.portal_url}>{a.portal_url}</External></dd>
         <dt className="text-dim">State</dt>
-        <dd className={STATE[a.status]?.[1]}>{STATE[a.status]?.[0]}{a.last_error && `. ${a.last_error}`}</dd>
+        <dd className={stateOf(a)?.[1]}>{stateOf(a)?.[0]}{a.last_error && `. ${a.last_error}`}</dd>
         {VERIFIED[a.verification] && (<><dt className="text-dim">Verification</dt><dd>{VERIFIED[a.verification]}</dd></>)}
         <dt className="text-dim">Session</dt>
         <dd>{SESSION[a.session_state]}{a.session_saved_at && `, saved ${ago(a.session_saved_at)}`}</dd>

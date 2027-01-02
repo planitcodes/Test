@@ -231,7 +231,7 @@ def may_auto_submit(a: Application, s: AppSettings) -> str:
     if a.job.decision != "eligible":
         return "The score is below the automatic threshold"
     if left := open_questions(a):
-        return f"{len(left)} answer(s) need your review"
+        return "1 answer needs your review" if len(left) == 1 else f"{len(left)} answers need your review"
     if a.cover_letter and not a.cover_letter_approved:
         return "The cover letter needs your review"
     if a.validation_errors:
