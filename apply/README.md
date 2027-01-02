@@ -1,12 +1,12 @@
 # APPLY
 
-APPLY finds finance jobs on company careers pages, scores them against your profile, fills in the applications in a real browser, and tracks what happens next. It runs on your own machine, such as a Synology NAS, and you control it from a private dashboard.
+APPLY finds pharmacist jobs outside dispensing on company careers pages: utilization management and prior authorization, medical science liaison, reimbursement, patient access, vaccines, managed care, market access and medical affairs. It scores them against the candidate's profile, fills in the applications in a real browser, and tracks what happens next. It runs on your own machine, such as a Synology NAS, and you control it from a private dashboard.
 
 **It does not submit anything to a real employer until you turn that on** (`APPLY_LIVE_SUBMISSION=true`). Out of the box it prepares applications and stops for your approval.
 
 ## Before you rely on it
 
-APPLY has read real job feeds from Greenhouse, Lever and Ashby. Filling in and submitting applications has been tested only against invented employer sites included in this repository, never on a real one. Real sites differ and change, so start in Assisted mode, watch the first applications in the live browser, and read the [compatibility matrix](docs/compatibility.md). Some employers and ATS vendors restrict automated access in their terms. Check before you use it there.
+APPLY has read real job feeds from Greenhouse, Lever, Ashby and Workday. Filling in and submitting applications has been tested only against invented employer sites included in this repository, never on a real one. Real sites differ and change, so start in Assisted mode, watch the first applications in the live browser, and read the [compatibility matrix](docs/compatibility.md). Some employers and ATS vendors restrict automated access in their terms. Check before you use it there.
 
 ## Start
 
@@ -18,7 +18,7 @@ docker compose up -d --build
 docker compose logs backend | grep "setup key"
 ```
 
-Open `http://<address>:8085`, enter the setup key and choose a password. The overview then lists what is left: profile, resume, target companies, and optionally an [Anthropic API key](docs/anthropic.md) and [Gmail](docs/gmail.md).
+Open `http://<address>:8085`, enter the setup key and choose a password. The overview then lists what is left: profile, resume, target companies (**Companies > Add suggested employers** is a quick start), and optionally an [Anthropic API key](docs/anthropic.md) and [Gmail](docs/gmail.md).
 
 To rehearse the whole flow with invented employers first:
 
@@ -27,6 +27,10 @@ docker compose -p apply-mock --env-file mock.env -f docker-compose.yml -f docker
 ```
 
 Open `http://127.0.0.1:8086` and add a company with the address `https://boards.greenhouse.io/acme`. Everything it finds and submits stays on your machine.
+
+## Setting it up for someone else
+
+One installation serves one candidate. Everything in it must be theirs: profile, resume, email address and Gmail account. Attestations, license questions and the final approval are statements made in the candidate's name, so the candidate should be the one to answer them. Two candidates need two installations, with separate folders and ports.
 
 ## How it works
 

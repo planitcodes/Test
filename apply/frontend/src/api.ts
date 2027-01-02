@@ -122,7 +122,7 @@ export type Resume = {
 export type Settings = {
   mode: "discovery" | "assisted" | "automatic";
   filters: {
-    categories: string[]; locations: string[]; include_remote: boolean; seniorities: string[]; industries: string[];
+    categories: string[]; locations: string[]; include_remote: boolean; us_only: boolean; seniorities: string[]; industries: string[]; excluded_titles: string[];
     min_compensation: number | null; max_required_years: number | null; posted_within_days: number | null;
     keywords: string[]; excluded_keywords: string[];
   };

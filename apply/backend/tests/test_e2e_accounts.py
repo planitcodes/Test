@@ -34,7 +34,9 @@ def gmail_on():
 def wd_job(make_job):
     return lambda path=WD, **kw: make_job(
         path,
-        **({"company": "Acme", "title": "Corporate Development Associate", "category": "Corporate development"} | kw),
+        **(
+            {"company": "Acme", "title": "Utilization Management Pharmacist", "category": "Utilization management"} | kw
+        ),
     )
 
 
@@ -54,7 +56,7 @@ def test_register_verify_fill_and_submit(portal, wd_job, gmail_on):
     i = wd_job()
     go(i)
     a = Snapshot(i)
-    assert (a.status, a.open, a.ats, a.resume) == ("ready_for_review", [], "workday", "Corp dev"), a.reason
+    assert (a.status, a.open, a.ats, a.resume) == ("ready_for_review", [], "workday", "UM"), a.reason
     acc = account()
     assert (acc.status, acc.verification, acc.session_state) == ("active", "verified", "active")
     user = portal.users["acme:jordan.rivera@example.com"]
@@ -68,12 +70,12 @@ def test_register_verify_fill_and_submit(portal, wd_job, gmail_on):
     assert Snapshot(i).status == "submitted" and len(portal.submissions) == 1
     # Both jobs and the degree, in order, plus the custom dropdowns.
     assert (sub["we1-company"], sub["we1-current"], sub["we1-sm"], sub["we1-sy"]) == (
-        "Example Bank",
+        "Example Health",
         "on",
         "07",
         "2021",
     )
-    assert sub["we2-company"] == "Sample Advisors" and "we2-current" not in sub and "we3-company" not in sub
+    assert sub["we2-company"] == "Sample Pharmacy" and "we2-current" not in sub and "we3-company" not in sub
     assert (sub["ed1-schoolName"], sub["state"], sub["country"], sub["auth"], sub["sponsor"]) == (
         "State University",
         "California",
@@ -81,7 +83,7 @@ def test_register_verify_fill_and_submit(portal, wd_job, gmail_on):
         "Yes",
         "No",
     )
-    assert sub["resume"] == "corpdev.docx"
+    assert sub["resume"] == "um.docx"
 
 
 def test_session_is_reused_then_renewed_when_it_expires(portal, wd_job, gmail_on):

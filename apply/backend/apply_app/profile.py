@@ -79,7 +79,7 @@ class CandidateProfile(_M):
     target_industries: list[str] = []
     skills: list[str] = []
     licenses: list[str] = []
-    # Statements the user vouches for, e.g. deals worked on. AI drafting may use
+    # Statements the user vouches for, e.g. programs led or results achieved. AI drafting may use
     # these and the resume text, and nothing else.
     verified_facts: list[str] = []
     notice_period: str = ""

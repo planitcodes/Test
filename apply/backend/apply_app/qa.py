@@ -24,12 +24,13 @@ from .settings_store import get_settings
 _SENSITIVE: list[tuple[str, str]] = [
     ("demographic", r"\b(gender|sex|pronouns?|race|racial|ethnic|ethnicity|hispanic|latin[oax]|veteran|military (status|service)|disabilit|disabled|sexual orientation|lgbt|transgender|date of birth|birth ?date|your age\b|how old|marital|religio|national origin|citizenship status|nationality)"),
     ("legal_declaration", r"\b(certif(y|ication that)|attest|affirm|declare|acknowledg|under penalty|true,? (and )?(complete|accurate|correct)|i (have read|understand|agree|consent|authorize)|agree to|consent to|terms (and|&|of)|privacy (policy|notice|statement)|e-?signature|sign(ature| here| below)|arbitration|background check|drug (test|screen))"),
-    ("background", r"\b(convict|criminal|felony|misdemeanou?r|arrest|bankrupt|disciplin|investigat|finra|sec enforcement|u4|u5|regulatory (action|sanction|proceeding)|terminated|discharged|asked to resign|dismissed|fired|debarred|sanction|litigation|lawsuit)"),
+    ("background", r"\b(convict|criminal|felony|misdemeanou?r|arrest|bankrupt|disciplin|investigat|licen[sc]e.{0,40}(revoked|suspended|surrendered|restricted|probation|denied)|\boig\b|(excluded|exclusion|ineligible).{0,60}(federal|medicare|medicaid|program|healthcare)|malpractice|regulatory (action|sanction|proceeding)|terminated|discharged|asked to resign|dismissed|fired|debarred|sanction|litigation|lawsuit)"),
+    ("health", r"(covid|flu|influenza|hepatitis|\byou\b).{0,40}\bvaccinated|vaccination (status|record|requirement|polic)|proof of (vaccin|immuni)|\btb test|tuberculosis|medical (exemption|condition)"),
     ("employment_restriction", r"(non-?compet|non-?solicit|restrictive covenant|garden(ing)? leave|confidentiality (agreement|obligation)|contractual (obligation|restriction)|prevent you from|restrict(s|ed|ion)? (you|your)|bound by|subject to any agreement)"),
     ("conflict", r"(related to|relatives?|family member|government official|politically exposed|conflicts? of interest|outside (business|activit)|(previously|ever|formerly|currently) (worked|been employed|employed|work) (for|at|by|with)|referred by an? (client|employee)|board (member|seat)|personal (securities|trading|investment))"),
-    ("unverified_qualification", r"(do you (have|hold|possess)|have you (ever )?(passed|completed|obtained|led|closed|managed|worked on)|are you (a )?(certified|licensed|proficient|fluent|able)|series \d+|\bcfa\b|\bcpa\b|security clearance|at least \d+ years|minimum of \d+|\d+\+ years|how many years .*(with|in|of (?!(total|professional|work|relevant work|full))))"),
+    ("unverified_qualification", r"(do you (have|hold|possess)|have you (ever )?(passed|completed|obtained|led|closed|managed|worked on)|are you (a )?(certified|licensed|proficient|fluent|able)|licen[sc]ure|board[- ]certified|\bbcps\b|\bbcacp\b|immunization certif|security clearance|at least \d+ years|minimum of \d+|\d+\+ years|how many years .*(with|in|of (?!(total|professional|work|relevant work|full))))"),
 ]  # fmt: skip
-ALWAYS_REVIEW = {"demographic", "legal_declaration", "background", "employment_restriction", "conflict"}
+ALWAYS_REVIEW = {"demographic", "health", "legal_declaration", "background", "employment_restriction", "conflict"}
 
 
 def sensitivity_of(text: str, kind: str = "") -> str:
@@ -239,8 +240,9 @@ _SYN = {
     "firm": "company", "organization": "company", "organisation": "company", "employer": "company", "us": "company",
     "position": "role", "job": "role", "opportunity": "role", "opening": "role",
     "interested": "interest", "interests": "interest", "attracted": "interest", "attracts": "interest", "excited": "interest", "excites": "interest", "drawn": "interest", "want": "interest", "motivates": "interest",
-    "deal": "transaction", "deals": "transaction", "transactions": "transaction",
-    "modelling": "model", "modeling": "model", "models": "model", "building": "build",
+    "pa": "authorization", "authorizations": "authorization", "um": "utilization", "reviews": "review", "reviewing": "review",
+    "vaccines": "vaccine", "vaccination": "vaccine", "vaccinations": "vaccine", "immunization": "vaccine", "immunizations": "vaccine",
+    "msl": "liaison", "liaisons": "liaison", "therapeutic": "therapy", "therapies": "therapy",
     "describe": "", "tell": "", "explain": "", "outline": "", "detail": "", "please": "", "provide": "", "share": "", "briefly": "", "summarize": "", "give": "", "overview": "",
     "background": "experience", "relocating": "relocate", "moving": "relocate", "relocation": "relocate", "move": "relocate",
     "open": "willing", "able": "willing", "prepared": "willing",
@@ -264,8 +266,8 @@ def tokens(q: str) -> list[str]:
 _INTENTS = [
     ("why_company", r"\bwhy\b.*(company|firm|us\b|here|organi[sz]ation|join)|(interest|attract|excite|draw|motivat)\w*.*\b(company|firm|organi[sz]ation|join|us)\b"),
     ("why_role", r"\bwhy\b.*(role|position|job|opportunity)|(interest|attract|excite|draw|motivat)\w*.*\b(role|position|job|opportunity)\b"),
-    ("transaction_experience", r"(transaction|deal|m&a)s?\b.*(experience|background|worked)|(experience|worked).*(transaction|deal)"),
-    ("modeling_experience", r"model(l)?ing.*(experience|skill|background)|(experience|build|built|comfort).*(financial |lbo |dcf )?model"),
+    ("authorization_experience", r"(prior[- ]?auth\w*|utili[sz]ation (management|review)).*(experience|background|worked)|(experience|background|worked).*(prior[- ]?auth|utili[sz]ation (management|review))"),
+    ("vaccine_experience", r"(vaccin|immuni[sz])\w*.*(experience|background|worked)|(experience|background|worked).*(vaccin|immuni[sz])"),
 ]  # fmt: skip
 COMPANY_SPECIFIC = {"why_company", "why_role"}
 

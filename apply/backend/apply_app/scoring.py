@@ -31,17 +31,49 @@ _NO_SPONSOR = re.compile(
     r"(not|unable to|cannot|can't|won't|no)\s[^.]{0,40}\bsponsor|without (the need for )?(visa |employer )?sponsorship",
     re.I,
 )
+# Words in the candidate's history that count as experience for a category.
 _RELATED = {
-    "Investment banking": {"investment bank", "m&a", "capital markets", "leveraged finance", "advisory"},
-    "Private equity": {"private equity", "buyout", "lbo", "investment bank", "portfolio compan"},
-    "Growth equity": {"growth equity", "private equity", "venture", "technology", "investment bank"},
-    "Technology investing": {"technology", "software", "tmt", "growth equity", "private equity"},
-    "Venture capital": {"venture", "startup", "growth equity", "technology"},
-    "Secondaries investing": {"secondar", "private equity", "fund invest", "continuation"},
-    "Corporate development": {"corporate development", "m&a", "acquisition", "investment bank", "strategy"},
-    "Strategic finance": {"strategic finance", "fp&a", "financial planning", "corporate finance", "investment bank"},
-    "Private credit": {"credit", "lending", "leveraged finance", "debt"},
-}
+    "Utilization management": {"prior auth", "utilization", "formulary", "appeal", "managed care", "coverage determination", "pbm", "pharmacy benefit"},
+    "Medical science liaison": {"medical science liaison", "msl", "medical affairs", "key opinion", "clinical trial", "residency", "fellowship", "medical information", "clinical pharmac"},
+    "Reimbursement": {"reimbursement", "prior auth", "billing", "benefit verification", "benefits investigation", "payer", "buy-and-bill", "appeal"},
+    "Patient access": {"patient access", "patient assistance", "patient support", "prior auth", "reimbursement", "hub", "specialty pharmac", "copay"},
+    "Vaccines": {"vaccin", "immuniz", "immunis"},
+    "Managed care pharmacy": {"managed care", "formulary", "pbm", "pharmacy benefit", "clinical pharmac", "medication therapy", "part d", "utilization"},
+    "Market access": {"market access", "payer", "formulary", "managed care", "heor", "health economics", "account manage"},
+    "Medical affairs": {"medical affairs", "medical information", "drug information", "publication", "fellowship", "residency", "clinical research", "pharmacovigilance"},
+}  # fmt: skip
+
+_PHARMACIST = re.compile(r"pharmacist|pharm\.?\s?d\b|doctor of pharmacy|doctorate in pharmacy", re.I)
+_TERMINAL = re.compile(r"(advanced|terminal|doctoral|doctorate)[\w ,/()-]{0,30}degree|\bdoctorate\b|\bph\.?d\b", re.I)
+_OTHER_LICENSE = re.compile(
+    r"(active|current|valid|unrestricted|licensed)[^.\n]{0,40}\b(rn|registered nurse|nurse practitioner|physician|medical) ?(license)?"
+    r"|\b(rn|nursing|medical) license|\bb\.?s\.?n\b|licensed (physician|registered nurse)",
+    re.I,
+)
+
+
+def _qualifications(p: CandidateProfile, text: str) -> tuple[int, str]:
+    mine = " ".join([*p.licenses, *(f"{e.degree} {e.field}" for e in p.education)])
+    pharmacist = bool(_PHARMACIST.search(mine))
+    if _PHARMACIST.search(text):
+        return (
+            (100, "Asks for a pharmacist, and you are one") if pharmacist else (25, "Asks for a pharmacist or PharmD")
+        )
+    if _OTHER_LICENSE.search(text):
+        return 10, "Asks for another profession's license and does not mention pharmacists"
+    if _TERMINAL.search(text):
+        return (
+            (90, "Asks for an advanced degree; a PharmD normally counts")
+            if pharmacist
+            else (40, "Asks for an advanced degree")
+        )
+    if re.search(r"bachelor|undergraduate degree|\bb\.?[as]\.?\b|master|\bmba\b", text):
+        return (
+            (90, "A degree is required and your profile lists one")
+            if p.education
+            else (40, "A degree is required; your profile lists none")
+        )
+    return NEUTRAL, "No formal requirement found"
 
 
 def _words(s: str) -> set[str]:
@@ -64,7 +96,8 @@ def local_screen(p: CandidateProfile, job: Job) -> dict:
     d: dict[str, tuple[int, str]] = {}
     concerns: list[str] = []
 
-    related = [k for k in _RELATED.get(job.category, ()) if k in history]
+    found = (re.search(rf"\b{re.escape(k)}\w*", history) for k in _RELATED.get(job.category, ()))
+    related = [m.group(0) for m in found if m]
     years_ok = None
     if job.min_years is None or p.years_experience is None:
         base, why = NEUTRAL, "The posting or profile gives no years of experience"
@@ -122,12 +155,9 @@ def local_screen(p: CandidateProfile, job: Job) -> dict:
         if not ok:
             concerns.append(f"Located in {job.location or 'an unknown place'}")
 
-    degree = re.search(r"bachelor|undergraduate degree|\bb\.?[as]\.?\b|master|\bmba\b", text)
-    d["qualifications"] = (
-        (NEUTRAL, "No formal requirement found") if not degree
-        else (90, "A degree is required and your profile lists one") if p.education
-        else (40, "A degree is required; your profile lists none")
-    )  # fmt: skip
+    d["qualifications"] = _qualifications(p, text)
+    if d["qualifications"][0] < 40:
+        concerns.append(d["qualifications"][1])
 
     goal = p.career_objectives.lower()
     if not goal:

@@ -98,8 +98,8 @@ PROFILE = {
     "education": [
         {
             "school": "State University",
-            "degree": "Bachelor of Science",
-            "field": "Finance",
+            "degree": "Doctor of Pharmacy",
+            "field": "Pharmacy",
             "gpa": "3.8",
             "start": "2015-09",
             "end": "2019-05",
@@ -107,13 +107,13 @@ PROFILE = {
     ],
     "employment": [
         {
-            "employer": "Example Bank",
-            "title": "Investment Banking Associate",
+            "employer": "Example Health",
+            "title": "Clinical Pharmacist",
             "start": "2021-07",
             "current": True,
-            "description": "M&A for software companies",
+            "description": "Prior authorization and formulary review",
         },
-        {"employer": "Sample Advisors", "title": "Investment Banking Analyst", "start": "2019-07", "end": "2021-06"},
+        {"employer": "Sample Pharmacy", "title": "Staff Pharmacist", "start": "2019-07", "end": "2021-06"},
     ],
     "years_experience": 5,
     "authorized_us": True,
@@ -121,10 +121,11 @@ PROFILE = {
     "willing_to_relocate": True,
     "preferred_locations": ["San Francisco", "Los Angeles"],
     "compensation": {"target": 200000, "statement": "$200,000 base, flexible"},
-    "career_objectives": "Move into growth equity or corporate development in software",
-    "target_seniorities": ["Associate"],
-    "target_industries": ["software"],
-    "skills": ["financial modeling", "LBO"],
+    "career_objectives": "Move into a medical science liaison, utilization management or vaccine role",
+    "target_seniorities": ["Pharmacist or liaison"],
+    "target_industries": ["oncology"],
+    "licenses": ["Pharmacist, California"],
+    "skills": ["formulary review", "prior authorization"],
 }
 
 
@@ -151,17 +152,17 @@ def resumes():
     with db.session() as session:
         a = add_resume(
             session,
-            docx("Growth equity and software investing, LBO modeling"),
-            "growth.docx",
-            "Growth",
-            ["Growth equity"],
+            docx("Medical science liaison, formulary review and prior authorization"),
+            "msl.docx",
+            "MSL",
+            ["Medical science liaison"],
         )
         b = add_resume(
             session,
-            docx("Corporate development, acquisitions, integration"),
-            "corpdev.docx",
-            "Corp dev",
-            ["Corporate development"],
+            docx("Utilization management, coverage appeals, payer policy"),
+            "um.docx",
+            "UM",
+            ["Utilization management"],
         )
         return a.id, b.id
 
@@ -171,8 +172,8 @@ def make_job(server):
     def make(
         path: str,
         company="Acme Growth",
-        title="Growth Equity Associate",
-        category="Growth equity",
+        title="Medical Science Liaison",
+        category="Medical science liaison",
         status="shortlisted",
         **kw,
     ) -> int:

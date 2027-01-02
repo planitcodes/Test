@@ -11,7 +11,9 @@ Start with **Activity** in the dashboard: Tasks shows what failed and why, and L
 | No setup key in the log | It is also in `secrets/setup-token`. After the first password is set, it no longer exists. |
 | Forgotten password | `docker compose run --rm backend python -m apply_app.cli reset-password` |
 | "database is locked" | Keep the data folder on a local disk, not on a network share or a synchronized folder. |
-| A company finds no jobs | Open Companies > Edit and read the recent checks. "Filtered out" means your job filters removed them. For an investment firm or bank, also set its category there: titles such as "Associate, Healthcare" do not say what kind of work it is. |
+| A company finds no jobs | Open Companies > Edit and read the recent checks. "Filtered out" means your job filters removed them. Jobs titled for nurses, physicians or technicians are left out on purpose, as are dispensing jobs. The list of professions is in Settings > Job filters. |
+| "Down for maintenance" | Workday closes many sites for hours at weekends. APPLY tries again by itself. |
+| Jobs abroad are missing | Settings > Job filters > Only jobs in the United States. |
 | A company reports an error | Check that the address is the job board itself, such as `jobs.lever.co/company`. |
 | Every score looks the same | Complete the profile, above all objectives, skills and years of experience. Then choose Score again. |
 | "Live submission is switched off" | Intended. See the README before turning it on. |

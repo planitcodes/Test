@@ -86,7 +86,7 @@ def test_single_checkbox_is_treated_as_an_attestation(s, profile):
     "label",
     [
         "Have you passed the Series 79?",
-        "How many years of experience with LBO modeling do you have?",
+        "How many years of experience with formulary review do you have?",
         "Do you have at least 5 years of private equity experience?",
     ],
 )
@@ -111,8 +111,8 @@ def test_total_years_picks_the_right_band(s, profile):
     [
         ("What are your salary expectations?", "Please share your desired compensation"),
         ("Why are you interested in this company?", "What attracts you to our firm?"),
-        ("Describe your transaction experience", "Tell us about your deal experience"),
-        ("Describe your financial modeling experience", "What is your background building LBO models?"),
+        ("Describe your prior authorization experience", "Tell us about your background in prior authorizations"),
+        ("Describe your vaccine experience", "What is your background with immunizations?"),
         ("Are you open to moving for this role?", "Are you willing to relocate for this position?"),
     ],
 )
@@ -125,8 +125,8 @@ def test_rewordings_match(a, b):
     [
         ("Will you require sponsorship?", "Are you authorized to work without sponsorship?"),
         ("Are you authorized to work in the United States?", "Are you authorized to work in Canada?"),
-        ("Do you have 3 years of experience in credit?", "Do you have 5 years of experience in credit?"),
-        ("Why are you interested in this company?", "Describe your transaction experience"),
+        ("Do you have 3 years of experience in managed care?", "Do you have 5 years of experience in managed care?"),
+        ("Why are you interested in this company?", "Describe your prior authorization experience"),
         ("Do you have a car?", "Do you not have a car?"),
     ],
 )
@@ -163,20 +163,20 @@ class FakeAI:
 
 
 def test_ai_drafts_always_need_review(s, profile):
-    ai.set_override(FakeAI("I worked on M&A for software companies at Example Bank."))
+    ai.set_override(FakeAI("I worked on Prior authorization and formulary review at Example Health."))
     r = ask(s, profile, "What makes you a good fit?", type="textarea")
     assert (r.source, r.status) == ("ai", "needs_review")
 
 
 def test_ai_inventions_are_pointed_out(s, profile):
-    ai.set_override(FakeAI("I closed 14 deals at Blackstone."))
+    ai.set_override(FakeAI("I led 14 programs at Pfizer."))
     r = ask(s, profile, "What makes you a good fit?", type="textarea")
-    assert "14" in r.reason and "Blackstone" in r.reason
+    assert "14" in r.reason and "Pfizer" in r.reason
 
 
 def test_ai_declining_leaves_it_to_the_user(s, profile):
     ai.set_override(FakeAI(answerable=False))
-    r = ask(s, profile, "What is your favorite deal?", type="textarea")
+    r = ask(s, profile, "What is your favorite project?", type="textarea")
     assert not r.value and r.status == "needs_review"
 
 
@@ -226,7 +226,11 @@ def test_map_to_fact(label, key):
 
 
 def test_plain_labels_are_not_sensitive():
-    assert sensitivity_of("Describe your transaction experience") == ""
+    assert sensitivity_of("Has your pharmacist license ever been suspended or revoked?") == "background"
+    assert sensitivity_of("Are you excluded from participation in any federal healthcare program?") == "background"
+    assert sensitivity_of("Are you fully vaccinated against COVID-19?") == "health"
+    assert sensitivity_of("Describe your vaccine experience") == ""
+    assert sensitivity_of("Describe your prior authorization experience") == ""
 
 
 def test_computed_years_ignores_overlap(profile):

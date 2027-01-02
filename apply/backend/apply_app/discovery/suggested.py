@@ -1,0 +1,26 @@
+"""Employers with pharmacist roles outside dispensing. Every address here was read successfully in January 2027."""
+
+SUGGESTED: list[tuple[str, str, str]] = [  # name, job board, industry
+    ("Merck", "https://msd.wd5.myworkdayjobs.com/SearchJobs", "Vaccines and pharmaceuticals"),
+    ("GSK", "https://gsk.wd5.myworkdayjobs.com/GSKCareers", "Vaccines and pharmaceuticals"),
+    ("AstraZeneca", "https://astrazeneca.wd3.myworkdayjobs.com/Careers", "Vaccines and pharmaceuticals"),
+    ("Vaxcyte", "https://boards.greenhouse.io/vaxcyte", "Vaccines and pharmaceuticals"),
+    ("Axsome Therapeutics", "https://boards.greenhouse.io/axsometherapeutics", "Pharmaceuticals"),
+    ("BridgeBio", "https://boards.greenhouse.io/bridgebio", "Pharmaceuticals"),
+    ("Tarsus Pharmaceuticals", "https://boards.greenhouse.io/tarsusrx", "Pharmaceuticals"),
+    ("Amylyx", "https://boards.greenhouse.io/amylyx", "Pharmaceuticals"),
+    ("Cigna", "https://cigna.wd5.myworkdayjobs.com/cignacareers", "Health insurance"),
+    ("Humana", "https://humana.wd5.myworkdayjobs.com/Humana_External_Career_Site", "Health insurance"),
+    ("Centene", "https://centene.wd5.myworkdayjobs.com/Centene_External", "Health insurance"),
+    ("Oscar Health", "https://boards.greenhouse.io/oscar", "Health insurance"),
+    ("Clover Health", "https://boards.greenhouse.io/cloverhealth", "Health insurance"),
+    ("Cohere Health", "https://boards.greenhouse.io/coherehealth", "Prior authorization"),
+    ("Judi Health", "https://boards.greenhouse.io/judihealth", "Pharmacy benefits"),
+    ("SmithRx", "https://boards.greenhouse.io/smithrx", "Pharmacy benefits"),
+    ("Rightway", "https://boards.greenhouse.io/rightwayhealthcare", "Pharmacy benefits"),
+    ("McKesson", "https://mckesson.wd3.myworkdayjobs.com/External_Careers", "Specialty pharmacy and access"),
+    ("Blink Health", "https://boards.greenhouse.io/blinkhealth", "Specialty pharmacy and access"),
+    ("House Rx", "https://boards.greenhouse.io/houserx", "Specialty pharmacy and access"),
+    ("Natera", "https://boards.greenhouse.io/natera", "Diagnostics"),
+    ("Veracyte", "https://boards.greenhouse.io/veracyte", "Diagnostics"),
+]

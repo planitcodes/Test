@@ -2,6 +2,7 @@
 
 import ipaddress
 import logging
+import re
 import socket
 import threading
 import time
@@ -88,6 +89,8 @@ class Fetcher:
                 r = self._client.request(method, url, **kw)
             except httpx.HTTPError as e:
                 raise RetryLater(f"{urlsplit(url).hostname}: {type(e).__name__}") from e
+            if r.is_redirect and re.search(r"maintenance-page|/outage\b", r.headers["location"]):
+                raise RetryLater(f"{urlsplit(url).hostname} is down for maintenance", 3600)
             if r.is_redirect:
                 url, method = urljoin(url, r.headers["location"]), "GET" if r.status_code == 303 else method
                 continue

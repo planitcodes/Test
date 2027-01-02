@@ -34,7 +34,7 @@ def test_assisted_mode_fills_everything_and_stops(portal, make_job):
     i = make_job(GH)
     assert go(i).status == "done"
     a = Snapshot(i)
-    assert a.status == "ready_for_review" and a.ats == "greenhouse" and a.resume == "Growth"
+    assert a.status == "ready_for_review" and a.ats == "greenhouse" and a.resume == "MSL"
     assert portal.submissions == []
     assert a.answers["First Name"] == ("Jordan", "profile", "auto")
     assert a.answers["Are you legally authorized to work in the United States?"][0] == "Yes"
@@ -55,7 +55,7 @@ def test_approval_submits_exactly_what_was_reviewed(portal, make_job):
     assert (sub["first_name"], sub["email"], sub["resume"], sub["question_2"], sub["question_3"]) == (
         "Jordan",
         "jordan.rivera@example.com",
-        "growth.docx",
+        "msl.docx",
         "Yes",
         "No",
     )
@@ -112,15 +112,15 @@ def test_automatic_mode_needs_the_category_enabled(portal, make_job):
     settings(mode="automatic")
     i = make_job(GH)
     go(i)
-    assert Snapshot(i).status == "ready_for_review" and "not enabled for Growth equity" in Snapshot(i).reason
-    settings(mode="automatic", approval={"auto_submit_categories": ["Growth equity"]})
+    assert Snapshot(i).status == "ready_for_review" and "not enabled for Medical science liaison" in Snapshot(i).reason
+    settings(mode="automatic", approval={"auto_submit_categories": ["Medical science liaison"]})
     go(i)
     assert Snapshot(i).status == "submitted" and len(portal.submissions) == 1
 
 
 def test_automatic_mode_still_stops_for_sensitive_questions(portal, make_job):
     portal.flags["attest"] = True
-    settings(mode="automatic", approval={"auto_submit_categories": ["Growth equity"]})
+    settings(mode="automatic", approval={"auto_submit_categories": ["Medical science liaison"]})
     i = make_job(GH)
     go(i)
     assert Snapshot(i).status == "ready_for_review" and portal.submissions == []
@@ -129,7 +129,7 @@ def test_automatic_mode_still_stops_for_sensitive_questions(portal, make_job):
 def test_daily_submission_limit(portal, make_job):
     settings(
         mode="automatic",
-        approval={"auto_submit_categories": ["Growth equity"]},
+        approval={"auto_submit_categories": ["Medical science liaison"]},
         limits={"daily_submissions": 1, "seconds_between_applications": 0},
     )
     a, b = make_job(GH), make_job("/greenhouse/acme/jobs/102")
@@ -156,9 +156,9 @@ def test_unanswered_essay_is_asked_then_remembered(portal, make_job):
     portal.flags["essay"] = True
     i = make_job(GH)
     go(i)
-    q = "Describe your transaction experience"
+    q = "Describe your prior authorization experience"
     assert Snapshot(i).open == [q]
-    answer(i, {q: "Two sell-side software deals at Example Bank."}, remember=True)
+    answer(i, {q: "Two sell-side software deals at Example Health."}, remember=True)
     approve_and_submit(i)
     assert portal.submissions[0]["question_9"].startswith("Two sell-side")
     with db.session() as s:
@@ -254,12 +254,12 @@ def test_page_instructions_are_ignored(portal, make_job):
 
 
 def test_lever(portal, make_job):
-    i = make_job("/lever/acme/aaaa-1", title="Strategic Finance Associate", category="Strategic finance")
+    i = make_job("/lever/acme/aaaa-1", title="Patient Access Specialist", category="Patient access")
     go(i)
     a = Snapshot(i)
     assert a.ats == "lever" and a.status == "ready_for_review" and a.open == []
     approve_and_submit(i)
     sub = portal.submissions[0]
     assert Snapshot(i).status == "submitted"
-    assert sub["name"] == "Jordan Rivera" and sub["org"] == "Example Bank" and sub["cards[1][field0]"] == "Yes"
+    assert sub["name"] == "Jordan Rivera" and sub["org"] == "Example Health" and sub["cards[1][field0]"] == "Yes"
     assert sub["cards[1][field1]"].startswith("$200,000") and sub["cards[1][field2]"] == "3-5 years"

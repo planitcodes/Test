@@ -8,31 +8,32 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 
-# Order matters: the specific strategies win over the broad ones.
+# Order matters: the specific fields win over the broad ones.
 _CATEGORY_RULES: list[tuple[str, str]] = [
-    ("Secondaries investing", r"\bsecondar(y|ies)\b(?! (school|education|market research))|\bgp[- ]led\b|continuation (fund|vehicle)"),
-    ("Growth equity", r"\bgrowth[- ](stage )?(equity|invest)"),
-    ("Venture capital", r"\bventure (capital|invest|partner)|\bvc\b|seed[- ]stage invest"),
-    ("Private credit", r"\bprivate (credit|debt)|direct lending|leveraged credit|credit invest|mezzanine|special situations|structured credit"),
-    ("Technology investing", r"\b(technology|tech|tmt|software) (invest(?!ment bank)|equity invest|private equity)"),
-    ("Private equity", r"\bprivate equity|\bbuyout|\blbo\b|portfolio company invest|\bpe (associate|analyst|vice)"),
-    ("Corporate development", r"\bcorp(orate|\.)? dev(elopment)?\b|\bm&a\b(?!.*(advisory|investment bank))|strategic partnerships and m&a|inorganic growth"),
-    ("Investment banking", r"\binvestment bank|\bm&a advisory|mergers (and|&) acquisitions|leveraged finance|capital markets|\b(ecm|dcm)\b|coverage (analyst|associate)"),
-    ("Strategic finance", r"\bstrategic finance|\bfp&a\b|financial planning (and|&) analysis|finance (and|&) strategy|strategy (and|&) finance|corporate finance"),
+    ("Medical science liaison", r"\bmedical (science |scientific )?liaisons?\b|\bmsls?\b|scientific (affairs )?liaison|regional (medical|scientific)( scientific| medical)? (director|advis|manager|liaison)|field (medical|scientific)|medical outcomes liaison"),
+    ("Vaccines", r"\bvaccin|\bimmuni[sz]ation|\bimmuni[sz]ing pharmacist"),
+    ("Utilization management", r"\bprior[- ]auth|\bpre-?auth|utili[sz]ation (management|review|manager|pharmac)|\bum pharmac|coverage determination|(clinical|medical|pharmacy|drug) (appeals|review(er)?)\b|\bappeals (and|&) grievances|\bappeals pharmac"),
+    ("Reimbursement", r"\breimbursement|\bbilling and coding liaison"),
+    ("Patient access", r"\bpatient (access|support|services?)\b(?!.*(registrar|front desk|scheduler))|\b(field|practice|account) access\b|\baccess (liaison|navigator|(and|&) reimbursement)|\b(nurse|patient|clinical) navigator|\bhub (services|operations)"),
+    ("Managed care pharmacy", r"managed care|formulary|\bpbm\b|\bpba\b|clinical programs? (manager|specialist|pharmacist)|\bpharmacy (benefits?|programs?|strategy|clinical|quality)|clinical pharmacist|\bmtm\b|medication therapy|\bpart d\b|drug (information|utili[sz]ation)|ambulatory care pharmac|population health pharmac"),
+    ("Market access", r"market access|\bpayers?\b|\bheor\b|health economics|value (and|&) access|national accounts?\b"),
+    ("Medical affairs", r"medical (affairs|information|communications|education|strategy|writer|writing)|\bscientific communications|pharmacovigilance|drug safety"),
 ]  # fmt: skip
 
 _SENIORITY_RULES: list[tuple[str, str]] = [
-    ("Intern", r"\bintern(ship)?\b|summer (analyst|associate)|co-?op\b"),
-    (
-        "Managing Director",
-        r"\bmanaging director\b|(?<!business )\bpartner\b|\bhead of\b|\bchief\b(?! of staff)|(?<!to the )\bc[fseo]o\b",
-    ),
-    ("Vice President", r"\bvice president\b|\bvp\b|\bprincipal\b"),
-    ("Director", r"\bdirector\b"),
-    ("Senior Associate", r"\b(senior|sr\.?) (associate|manager)\b|\bmanager\b"),
-    ("Associate", r"\bassociate\b|\bsenior analyst\b|\bsr\.? analyst\b"),
-    ("Analyst", r"\banalyst\b"),
-]
+    ("Trainee", r"\bintern(ship)?\b|\bfellow(ship)?\b|\bresiden(t|cy)\b|\btrainee\b|\bstudent\b|co-?op\b"),
+    # Advertised at two levels: open to the lower one.
+    ("Pharmacist or liaison", r"(liaison|msl)\s*/\s*(senior|sr)|(senior|sr\.?) (msl|medical science liaison)\s*/\s*(msl|medical)"),
+    ("Vice President", r"\bvice president\b|\bvp\b|\bchief\b(?! of staff)"),
+    # At several companies this is the title of a field liaison.
+    ("Pharmacist or liaison", r"regional (scientific|medical)( scientific| medical)? director"),
+    ("Associate Director", r"\b(associate|assoc\.?|assistant) director\b"),
+    ("Director", r"\bdirector\b|\bhead of\b"),
+    ("Manager", r"\bmanager\b|\bsupervisor\b"),
+    ("Senior", r"\bsenior\b|\bsr\b|\blead\b|\bprincipal\b"),
+    ("Pharmacist or liaison", r"\bpharmacist\b|\bpharm\.?d\b|\bliaison\b|\bmsl\b"),
+    ("Specialist", r"\b(specialist|coordinator|associate|analyst|reviewer|navigator|technician|representative)\b"),
+]  # fmt: skip
 
 
 def clean_html(raw: str) -> str:
@@ -47,51 +48,89 @@ def clean_html(raw: str) -> str:
     return re.sub(r"\n\s*\n+", "\n\n", re.sub(r"[ \t\xa0]+", " ", soup.get_text())).strip()
 
 
-# Jobs that mention deals all day without being one.
+# Jobs around these fields that are not in them.
 _SUPPORT = re.compile(
-    r"\b(recruit(er|ing|ment)|talent|hr(bp|is)?|human (capital|resources)|receptionist|(executive|administrative|personal) assistant"
-    r"|account executive|paralegal|lawyer|attorney|counsel|compliance|kyc|(software|data|platform|security|network|machine learning|ml|devops|support) engineer"
-    r"|data scientist|architect|developer|information (security|technology)|help ?desk|marketing|events?|communications|facilities)\b",
+    r"\b(recruit(er|ing|ment)|talent|hr(bp|is)?|human resources|receptionist|(executive|administrative) assistant|paralegal|lawyer|attorney"
+    r"|counsel|(medical|dental|physician) assistant|programm(er|ing)|engineer(ing)?|developer|data scien(ce|tist)|scientist|product (manager|designer)|architect|biostatistic\w*|statistic\w*|manufacturing"
+    r"|quality (assurance|control)|supply chain|accountant|accounting|(sales|account) executive|sales (representative|specialist|consultant))\b",
     re.I,
 )
-# Functions inside an investment firm that are not its deal team.
-_BACK_OFFICE = re.compile(
-    r"\b(financ(e|ial reporting)|account(ing|ant)|tax|treasury|operations|legal|valuations?|reporting|administration|middle office"
-    r"|transaction support|it|information technology|human (capital|resources)|wealth|sales|distribution|client|business analyst|product|research|trading|philanthropy|workplace)\b",
+# A dispensary, whoever the employer is.
+_DISPENSING = re.compile(
+    r"\b(staff|fulfil?lment|compounding|retail|dispensing|store|overnight|floater|closed[- ]door)\b.*\bpharmac|pharmacist[- ]in[- ]charge"
+    r"|\bpharmac\w* (store )?manager\b",
     re.I,
 )
-_DEAL_TITLE = re.compile(
-    r"\b(analyst|associate|vice president|vp|principal|director|partner|invest(or|ment|ing|ments))\b", re.I
-)
+_FIELD_TITLE = re.compile(r"\b(pharmacist|pharm\.?d|clinical|medical|access|liaison|payer|scientific|pharmacy)\b", re.I)
+
+
+def is_dispensing(title: str) -> bool:
+    return bool(_DISPENSING.search(title))
 
 
 def categorize(title: str, department: str = "", description: str = "", default: str = "") -> str:
-    """``default`` is the category the user gave the company, for titles such as "Associate, Healthcare"."""
+    """``default`` is the category the user gave the company, for titles such as "Clinical Specialist"."""
     if _SUPPORT.search(title):
         return ""
-    for text in (title.lower(), department.lower()):
-        for name, pattern in _CATEGORY_RULES:
-            if re.search(pattern, text):
-                # M&A at an advisory bank is banking, not a company buying others.
-                if (
-                    name == "Corporate development"
-                    and "m&a" in text
-                    and (default == "Investment banking" or "investment bank" in department.lower())
-                ):
-                    return "Investment banking"
-                return name
-    if default and _DEAL_TITLE.search(title) and not _BACK_OFFICE.search(f"{title} {department}"):
-        return default
-    # A passing mention in the body is weak; only count it for finance-type titles.
-    if re.search(r"invest|analyst|associate|vice president|principal|deal|finance|acquisition", title, re.I) and not (
-        _BACK_OFFICE.search(f"{title} {department}")
-    ):
-        body = description.lower()
-        hits = {n: len(re.findall(p, body)) for n, p in _CATEGORY_RULES}
-        best = max(hits, key=lambda k: hits[k])
-        if hits[best] >= 2:
-            return best
-    return ""
+
+    def named(text: str) -> str:
+        return next((name for name, pattern in _CATEGORY_RULES if re.search(pattern, text.lower())), "")
+
+    if found := named(title):
+        return found
+    if _DISPENSING.search(title) or not _FIELD_TITLE.search(title):
+        return ""
+    if found := named(department) or default:
+        return found
+    # A passing mention in the body is weak ("tuition reimbursement"), so only pharmacist jobs use it.
+    if not re.search(r"pharmacist|pharm\.?d", title, re.I):
+        return ""
+    body = description.lower()
+    hits = {n: len(re.findall(p, body)) for n, p in _CATEGORY_RULES}
+    best = max(hits, key=lambda k: hits[k])
+    return best if hits[best] >= 2 else ""
+
+
+# For employers too large to list completely.
+SEARCH_TERMS = [
+    "prior authorization", "utilization management", "medical science liaison", "reimbursement", "patient access",
+    "vaccine", "immunization", "formulary", "market access", "clinical pharmacist", "medical affairs",
+]  # fmt: skip
+
+_STATES = (
+    "Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky"
+    "|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey"
+    "|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee"
+    "|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming|Puerto Rico"
+)
+_CODES = (
+    "AL|AK|AZ|AR|CA|CO|CT|DC|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|PR|RI|SC|SD"
+    "|TN|TX|UT|VT|VA|WA|WV|WI|WY"
+)
+_US_PLACE = re.compile(rf"\b(USA?|United States|{_STATES})\b|U\.S\.|[,-]\s*({_CODES})\b")
+_ABROAD = re.compile(
+    r"^(?!USA)[A-Z]{3} - "  # "BRA - Sao Paulo"
+    r"|\b(Argentina|Australia|Austria|Belgium|Brazil|Brasil|Bulgaria|Canada|Chile|China|Colombia|Costa Rica|Croatia|Czech\w*|Denmark|Egypt|Estonia"
+    r"|Finland|France|Germany|Greece|Hong Kong|Hungary|India|Indonesia|Ireland|Israel|Italy|Japan|Kenya|Korea|Malaysia|Mexico|Morocco|Netherlands"
+    r"|New Zealand|Nigeria|Norway|Pakistan|Peru|Philippines|Poland|Portugal|Romania|Saudi Arabia|Serbia|Singapore|Slovakia|Slovenia|South Africa"
+    r"|Spain|Sweden|Switzerland|Taiwan|Thailand|T(u|\u00fc)rk(ey|iye)|Ukraine|UAE|United Arab Emirates|United Kingdom|UK|Vietnam|EMEA|APAC|LATAM"
+    r"|London|Toronto|Mississauga|Bengaluru|Bangalore|Hyderabad|Chennai|Mumbai|Shanghai|Beijing|Tokyo|Paris|Madrid|Barcelona|Munich|Warsaw|Hanoi"
+    r"|Zug|Basel|Dublin(?!,? (OH|CA)))\b"
+)
+
+
+def outside_us(location: str, country: str = "") -> bool:
+    """True only when that is clear: "8 Locations" stays in."""
+    if country:
+        return not re.fullmatch(r"(?i)usa?|united states( of america)?|puerto rico", country.strip())
+    return bool(_ABROAD.search(location)) and not _US_PLACE.search(location)
+
+
+def other_profession(title: str, words: list[str]) -> bool:
+    """A role for another license, unless a pharmacist is also welcome."""
+    if re.search(r"pharmacist|pharm\.?\s?d\b", title, re.I):
+        return False
+    return any(re.search(rf"(?<!\w){re.escape(w.strip())}s?(?!\w)", title, re.I) for w in words if w.strip())
 
 
 def seniority_of(title: str) -> str:
@@ -108,7 +147,7 @@ def min_years(description: str) -> float | None:
     found = [
         int(m[1])
         for m in _YEARS.finditer(description)
-        if int(m[1]) <= 25 and re.search(r"experience|in |of |working|relevant|investment|banking", m[3], re.I)
+        if int(m[1]) <= 25 and re.search(r"experience|in |of |working|relevant|pharmac|clinical|industry", m[3], re.I)
     ]
     return float(found[0]) if found else None
 
@@ -119,7 +158,7 @@ _MONEY = re.compile(
 
 
 def compensation(description: str) -> tuple[int | None, int | None]:
-    """The first annual-looking range. Deal sizes ("$50M to $500M") never match."""
+    """The first annual-looking range. Amounts such as "$50M to $500M" never match."""
     for m in _MONEY.finditer(description):
         lo, hi = (_amount(g) for g in m.groups())
         if 20_000 <= lo <= hi <= 3_000_000 and not re.match(

@@ -91,7 +91,7 @@ def test_changing_the_password_ends_other_sessions(c):
 def test_profile_roundtrip_and_validation(c):
     assert "First name" in c.get("/api/profile").json()["missing"]
     assert c.put("/api/profile", json=PROFILE).json()["missing"] == []
-    assert c.get("/api/profile").json()["profile"]["employment"][0]["employer"] == "Example Bank"
+    assert c.get("/api/profile").json()["profile"]["employment"][0]["employer"] == "Example Health"
     assert c.put("/api/profile", json=PROFILE | {"surprise": 1}).status_code == 422
 
 
@@ -127,17 +127,25 @@ def test_company_crud_and_discovery(c):
     assert queue.Worker("general", tasks.HANDLERS).run_once()
     jobs = c.get("/api/jobs").json()
     assert jobs["total"] == 3
-    assert c.get("/api/jobs", params={"q": "equity associate"}).json()["total"] == 1
+    assert c.get("/api/jobs", params={"q": "science liaison"}).json()["total"] == 1
     assert c.get("/api/jobs", params={"exclude": "sponsor", "location": "San Francisco"}).json()["total"] == 1
     assert c.get("/api/companies").json()[0]["jobs"] == 3
     assert c.delete(f"/api/companies/{cid}").status_code == 200
     assert c.get("/api/jobs").json()["total"] == 3
 
 
+def test_suggested_companies_are_added_once(c):
+    from apply_app.discovery.suggested import SUGGESTED
+
+    c.post("/api/companies", json={"name": "GSK US", "board_url": "https://gsk.wd5.myworkdayjobs.com/GSKCareers"})
+    assert c.post("/api/companies/suggested").json()["added"] == len(SUGGESTED) - 1
+    assert c.post("/api/companies/suggested").json()["added"] == 0
+
+
 def test_add_job_by_address(c, server):
-    r = c.post("/api/jobs", json={"url": f"{server}/careers/job/tech-investing"})
-    assert r.json()["company"] == "Custom Co" and r.json()["category"] == "Technology investing"
-    assert c.post("/api/jobs", json={"url": f"{server}/careers/job/tech-investing?utm_source=x"}).status_code == 409
+    r = c.post("/api/jobs", json={"url": f"{server}/careers/job/managed-care"})
+    assert r.json()["company"] == "Custom Co" and r.json()["category"] == "Managed care pharmacy"
+    assert c.post("/api/jobs", json={"url": f"{server}/careers/job/managed-care?utm_source=x"}).status_code == 409
     assert c.post("/api/jobs", json={"url": f"{server}/careers"}).status_code == 422
 
 
@@ -158,7 +166,7 @@ def test_skip_apply_and_discovery_mode(c, make_job):
 
 def test_resume_upload(c):
     f = {"file": ("../../evil name.docx", docx("private equity"), "application/octet-stream")}
-    r = c.post("/api/resumes", files=f, data={"name": "PE", "categories": json.dumps(["Private equity"])}).json()
+    r = c.post("/api/resumes", files=f, data={"name": "PE", "categories": json.dumps(["Market access"])}).json()
     assert r["filename"] == "evil name.docx" and r["is_default"]
     assert c.get(f"/api/resumes/{r['id']}/file").content[:2] == b"PK"
     assert c.post("/api/resumes", files={"file": ("x.pdf", b"not a pdf", "application/pdf")}).status_code == 422

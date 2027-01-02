@@ -12,7 +12,17 @@ from ..models import Application, Company, DiscoveryRun, Job, utcnow
 from ..net import Fetcher
 from ..queue import PermanentError, RetryLater
 from ..settings_store import Filters, get_settings
-from .classify import canonical_url, categorize, compensation, fingerprint, min_years, seniority_of
+from .classify import (
+    canonical_url,
+    categorize,
+    compensation,
+    fingerprint,
+    is_dispensing,
+    min_years,
+    other_profession,
+    outside_us,
+    seniority_of,
+)
 from .connectors import CONNECTORS, Board, Posting
 
 CLOSE_AFTER = timedelta(days=3)
@@ -32,7 +42,12 @@ def reject_early(p: Posting, f: Filters, industry: str) -> str:
         return "too old"
     if _has(f.excluded_keywords, p.title):
         return "excluded keyword"
-    if not (location_matches(f.locations, p.location) or (f.include_remote and p.remote)):
+    if other_profession(p.title, f.excluded_titles):
+        return "other profession"
+    if f.us_only and outside_us(p.location, p.country):
+        return "outside the US"
+    unknown = re.fullmatch(r"\d+ Locations", p.location)  # the detail page lists them
+    if not (unknown or location_matches(f.locations, p.location) or (f.include_remote and p.remote)):
         return "location"
     sen = seniority_of(p.title)
     if f.seniorities and sen and sen not in f.seniorities:
@@ -59,14 +74,9 @@ def reject_late(p: Posting, f: Filters, category: str, years: float | None) -> s
 
 def worth_describing(p: Posting, category: str = "") -> bool:
     """Skip a detail request for titles that could never land in a target category."""
-    return bool(
-        categorize(p.title, p.department, default=category)
-        or re.search(
-            r"invest|analyst|associate|principal|vice president|finance|deal|acquisition|credit|equity|m&a",
-            p.title,
-            re.I,
-        )
-    )
+    if categorize(p.title, p.department, default=category):
+        return True
+    return bool(re.search(r"pharmacist|pharm\.?d\b", p.title, re.I)) and not is_dispensing(p.title)
 
 
 def find_duplicate(db: Session, source: str, p: Posting, fp: str) -> Job | None:
@@ -141,6 +151,10 @@ def store(db: Session, company: Company, p: Posting, filters: Filters, run: Disc
     if not p.description and p.load_description:
         db.commit()
         p.description = p.load_description()
+        # The detail page can name the country and every location.
+        if reject_early(p, filters, company.industry):
+            run.filtered += 1
+            return None
     category = categorize(p.title, p.department, p.description, company.category)
     years = min_years(p.description)
     if p.comp_max is None:

@@ -8,17 +8,31 @@ from sqlalchemy.orm import Session
 from .models import Setting
 
 CATEGORIES = [
-    "Investment banking",
-    "Private equity",
-    "Growth equity",
-    "Technology investing",
-    "Venture capital",
-    "Secondaries investing",
-    "Corporate development",
-    "Strategic finance",
-    "Private credit",
+    "Utilization management",
+    "Medical science liaison",
+    "Reimbursement",
+    "Patient access",
+    "Vaccines",
+    "Managed care pharmacy",
+    "Market access",
+    "Medical affairs",
 ]
-SENIORITIES = ["Intern", "Analyst", "Associate", "Senior Associate", "Vice President", "Director", "Managing Director"]
+# Lowest to highest; scoring compares positions in this list.
+SENIORITIES = [
+    "Trainee",
+    "Specialist",
+    "Pharmacist or liaison",
+    "Senior",
+    "Manager",
+    "Associate Director",
+    "Director",
+    "Vice President",
+]
+# The same work is advertised separately for other professions.
+OTHER_PROFESSIONS = [
+    "Nurse", "Nursing", "Behavioral Health", "RN", "LPN", "LVN", "NP", "Physician", "Medical Director", "MD", "Technician", "Dietitian",
+    "Social Worker", "Therapist", "Dentist", "Dental",
+]  # fmt: skip
 Category = Literal[tuple(CATEGORIES)]  # type: ignore[valid-type]
 Seniority = Literal[tuple(SENIORITIES)]  # type: ignore[valid-type]
 
@@ -33,14 +47,17 @@ class Filters(_Strict):
     categories: list[Category] = Field(default_factory=lambda: list(CATEGORIES))
     locations: list[str] = []
     include_remote: bool = True
+    us_only: bool = True
     seniorities: list[Seniority] = []
     industries: list[str] = []
     min_compensation: int | None = Field(None, ge=0)
     max_required_years: float | None = Field(None, ge=0)
-    # Employers' own boards list what is open; many finance roles stay up for months.
+    # Employers' own boards list what is open; some stay up for months.
     posted_within_days: int | None = Field(365, ge=1)
     keywords: list[str] = []
     excluded_keywords: list[str] = []
+    # Checked against the title only, and ignored when it also says pharmacist or PharmD.
+    excluded_titles: list[str] = Field(default_factory=lambda: list(OTHER_PROFESSIONS))
 
 
 class Thresholds(_Strict):

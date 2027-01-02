@@ -235,7 +235,7 @@ class AnthropicAI:
             DraftAnswer,
             "Draft the candidate's answer to the application question, in first person, plainly and specifically"
             + (f", in at most {limit} characters" if limit else ", in at most 150 words")
-            + ". Every claim about the candidate must come from <facts>. Do not add, round up, or imply experience, transactions, "
+            + ". Every claim about the candidate must come from <facts>. Do not add, round up, or imply experience, licenses, "
             "figures, credentials or motives that are not there. If <facts> do not support an answer, set answerable to false and leave answer empty.",
             {**public_facts(profile), "resume_text": resume},
             json.dumps({"question": question, "job": job}, default=str),
@@ -245,7 +245,7 @@ class AnthropicAI:
         return self._ask(
             CoverLetter,
             "Write a cover letter of 200 to 300 words for this posting, starting 'Dear Hiring Team,' and ending before the signature. "
-            "Every claim about the candidate must come from <facts>. Do not add or embellish accomplishments, transactions, figures or credentials.",
+            "Every claim about the candidate must come from <facts>. Do not add or embellish accomplishments, licenses, figures or credentials.",
             {**public_facts(profile), "resume_text": resume},
             json.dumps(job, default=str),
         ).body

@@ -139,7 +139,7 @@ export function Profile() {
                   <Field label="Career objectives" hint="Used to score jobs. Name the kinds of roles you want."><Textarea {...text("career_objectives")} /></Field>
                   <Grid>
                     <Field label="Preferred locations" hint="Separate with commas."><ListInput value={p.preferred_locations} onChange={(preferred_locations) => set({ preferred_locations })} /></Field>
-                    <Field label="Target seniority" hint="Such as Associate, Senior Associate."><ListInput value={p.target_seniorities} onChange={(target_seniorities) => set({ target_seniorities })} /></Field>
+                    <Field label="Target seniority" hint="Such as Pharmacist or liaison, Manager. Use the names in Job filters."><ListInput value={p.target_seniorities} onChange={(target_seniorities) => set({ target_seniorities })} /></Field>
                     <Field label="Target industries"><ListInput value={p.target_industries} onChange={(target_industries) => set({ target_industries })} /></Field>
                     <Field label="Minimum pay (USD)" hint="For scoring. Not shown to employers."><NumberInput min={0} step={1000} value={p.compensation.minimum} onChange={(minimum) => set({ compensation: { ...p.compensation, minimum } })} /></Field>
                     <Field label="Target pay (USD)"><NumberInput min={0} step={1000} value={p.compensation.target} onChange={(target) => set({ compensation: { ...p.compensation, target } })} /></Field>
@@ -151,8 +151,8 @@ export function Profile() {
               <Section title="Skills and facts">
                 <div className="space-y-4">
                   <Field label="Skills" hint="Separate with commas."><ListInput value={p.skills} onChange={(skills) => set({ skills })} /></Field>
-                  <Field label="Licenses and certifications"><ListInput value={p.licenses} onChange={(licenses) => set({ licenses })} /></Field>
-                  <Field label="Verified facts" hint="One per line: deals, results and projects you can vouch for. AI drafts may use these and your resume, and nothing else. Leave out anything confidential.">
+                  <Field label="Licenses and certifications" hint="Such as Pharmacist, California. Used for scoring; license numbers stay in your own answers."><ListInput value={p.licenses} onChange={(licenses) => set({ licenses })} /></Field>
+                  <Field label="Verified facts" hint="One per line: programs, results and projects you can vouch for. AI drafts may use these and your resume, and nothing else. Leave out anything confidential.">
                     <ListInput lines rows={6} value={p.verified_facts} onChange={(verified_facts) => set({ verified_facts })} />
                   </Field>
                 </div>

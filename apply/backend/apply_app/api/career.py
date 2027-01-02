@@ -27,6 +27,7 @@ from ..discovery.classify import (
     seniority_of,
 )
 from ..discovery.connectors import CONNECTORS, _jsonld, detect_board
+from ..discovery.suggested import SUGGESTED
 from ..models import Account, Application, AppStatus, Company, DiscoveryRun, Job, Resume, SubmitState, utcnow
 from ..net import Fetcher, check_url
 from ..queue import enqueue
@@ -438,6 +439,22 @@ def add_company(body: CompanyBody, db: Session = Depends(get_db)):
     if c.enabled:
         enqueue(db, "discover_company", {"company_id": c.id}, dedupe_key=f"discover:{c.id}", priority=2)
     return company_row(c)
+
+
+@router.post("/companies/suggested")
+def add_suggested(db: Session = Depends(get_db)):
+    """Adds the ones not listed yet, by name or by board."""
+    have = {c.name.lower() for c in db.scalars(select(Company))} | {
+        (c.ats, c.board_token) for c in db.scalars(select(Company))
+    }
+    added = 0
+    for name, url, industry in SUGGESTED:
+        board = detect_board(url)
+        if name.lower() in have or (board.ats, board.token) in have:
+            continue
+        add_company(CompanyBody(name=name, board_url=url, industry=industry), db)
+        added += 1
+    return {"added": added}
 
 
 @router.put("/companies/{cid}")

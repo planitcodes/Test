@@ -19,9 +19,12 @@ from defusedxml import ElementTree
 from ..config import env
 from ..net import Fetcher
 from ..queue import PermanentError
-from .classify import clean_html, parse_date
+from .classify import SEARCH_TERMS, clean_html, parse_date
 
 MAX_POSTINGS = 2000
+# Above this, search for the wanted fields instead of reading everything.
+LARGE_EMPLOYER = 1000
+PER_SEARCH = 200
 MAX_DETAIL_PAGES = 150
 
 
@@ -40,6 +43,7 @@ class Posting:
     comp_currency: str = ""
     posted_at: datetime | None = None
     company: str = ""
+    country: str = ""
     # Filled only if the title survives the filters, to avoid needless requests.
     load_description: Callable[[], str] | None = None
 
@@ -212,23 +216,40 @@ def workday(f: Fetcher, b: Board) -> Iterator[Posting]:
     tenant, site = token.split("/", 1)
     origin = f"{p.scheme}://{p.netloc}"
     api, offset, total = f"{origin}/wday/cxs/{tenant}/{site}", 0, 1
-    while offset < min(total, MAX_POSTINGS):
+    seen: set[str] = set()
+    made: dict[str, Posting] = {}
+    searches, limit = [""], MAX_POSTINGS
+    while searches:
         data = f.json(
-            f"{api}/jobs", method="POST", json={"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": ""}
+            f"{api}/jobs",
+            method="POST",
+            json={"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": searches[0]},
         )
         rows = data.get("jobPostings") or []
         # Later pages report total=0 on some tenants.
         total = data.get("total") or total
+        if searches == [""] and total > LARGE_EMPLOYER:
+            searches, limit, offset, total = list(SEARCH_TERMS), PER_SEARCH, 0, 1
+            continue
         for j in rows:
             path = j.get("externalPath")
-            if not path or not j.get("title"):
+            if not path or not j.get("title") or path in seen:
                 continue
+            seen.add(path)
 
             def load(path=path) -> str:
-                return clean_html((f.json(f"{api}{path}").get("jobPostingInfo") or {}).get("jobDescription") or "")
+                info = f.json(f"{api}{path}").get("jobPostingInfo") or {}
+                posting = made[path]
+                posting.country = (info.get("country") or {}).get("descriptor") or ""
+                if re.fullmatch(r"\d+ Locations", posting.location):
+                    posting.location = "; ".join([info.get("location") or "", *(info.get("additionalLocations") or [])])
+                posting.remote = (
+                    posting.remote or "remote" in f"{info.get('remoteType') or ''} {posting.location}".lower()
+                )
+                return clean_html(info.get("jobDescription") or "")
 
             loc = j.get("locationsText") or ""
-            yield Posting(
+            made[path] = Posting(
                 external_id=f"{tenant}/{site}:{(j.get('bulletFields') or [path])[0]}",
                 title=j["title"],
                 url=f"{origin}/{site}{path}"
@@ -239,9 +260,11 @@ def workday(f: Fetcher, b: Board) -> Iterator[Posting]:
                 posted_at=parse_date(j.get("postedOn")),
                 load_description=load,
             )
-        if not rows:
-            return
+            yield made[path]
+            made.pop(path, None)
         offset += len(rows)
+        if not rows or offset >= min(total, limit):
+            searches, offset, total = searches[1:], 0, 1
 
 
 def eightfold(f: Fetcher, b: Board) -> Iterator[Posting]:

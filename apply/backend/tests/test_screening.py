@@ -6,9 +6,7 @@ from apply_app.resumes import make_cover_letter, select_resume, unsupported_clai
 from apply_app.scoring import WEIGHTS, decide, score_job
 from apply_app.settings_store import AppSettings, save_settings
 
-GOOD = (
-    "Growth equity investing in software. 3+ years of experience. Bachelor's degree. Financial modeling and LBO skills."
-)
+GOOD = "Medical science liaison role in oncology. 3+ years of experience. PharmD required. Formulary review and prior authorization skills."
 
 
 def job(s, **kw) -> Job:
@@ -18,11 +16,11 @@ def job(s, **kw) -> Job:
         fingerprint="f",
         canonical_url="u",
         company="Acme",
-        title="Growth Equity Associate",
+        title="Medical Science Liaison",
         url="https://x.example",
         location="San Francisco, CA",
-        category="Growth equity",
-        seniority="Associate",
+        category="Medical science liaison",
+        seniority="Pharmacist or liaison",
         min_years=3,
         description=GOOD,
     )
@@ -45,8 +43,8 @@ def test_strong_match_is_shortlisted_and_explained(s, profile):
 def test_weak_match_is_skipped(s, profile):
     j = job(
         s,
-        title="Managing Director",
-        seniority="Managing Director",
+        title="Vice President",
+        seniority="Vice President",
         min_years=15,
         location="London",
         description="15+ years of experience running an insurance desk",
@@ -64,6 +62,24 @@ def test_sponsorship_conflict_caps_the_score(s, profile):
     j = job(s, description=GOOD + " We are unable to sponsor visas.")
     score_job(s, j)
     assert j.score <= 50 and "sponsor" in j.score_detail["concerns"][0]
+
+
+@pytest.mark.parametrize(
+    "text,low,high",
+    [
+        ("PharmD, MD or PhD required.", 100, 100),
+        ("Active, unrestricted RN license required. BSN preferred.", 0, 20),
+        ("RN or pharmacist license required.", 100, 100),
+        ("An advanced scientific degree is required.", 90, 90),
+        ("Bachelor's degree required.", 90, 90),
+        ("Comprehensive medical, dental and vision benefits.", 60, 60),
+        ("Must hold a current driver's license. Medical insurance included.", 60, 60),
+    ],
+)
+def test_pharmacist_license_is_weighed(s, profile, text, low, high):
+    j = job(s, description=text)
+    score_job(s, j)
+    assert low <= j.score_detail["dimensions"]["qualifications"]["score"] <= high
 
 
 def test_thresholds(s):
@@ -145,15 +161,15 @@ def test_ai_is_not_called_for_hopeless_jobs(s, claude, profile):
 
 
 def test_resume_selection_by_category(s, resumes, profile):
-    r, why = select_resume(s, job(s, category="Corporate development", title="Corp Dev Associate"))
-    assert r.name == "Corp dev" and "Tagged" in why
+    r, why = select_resume(s, job(s, category="Utilization management", title="UM Pharmacist"))
+    assert r.name == "UM" and "Tagged" in why
 
 
 def test_resume_selection_by_text_when_untagged(s, resumes):
     r, _ = select_resume(
-        s, job(s, category="Private credit", description="acquisitions and integration for corporate development")
+        s, job(s, category="Market access", description="coverage appeals and payer policy for a health plan")
     )
-    assert r.name == "Corp dev"
+    assert r.name == "UM"
 
 
 def test_no_resume(s):
@@ -161,8 +177,8 @@ def test_no_resume(s):
 
 
 def test_unsupported_claims():
-    source = "I worked at Example Bank on a $250M software deal."
-    assert unsupported_claims("At Example Bank I worked on a $250M deal.", source) == []
+    source = "I worked at Example Health on a $250M software deal."
+    assert unsupported_claims("At Example Health I worked on a $250M deal.", source) == []
     bad = unsupported_claims("I led a $900M deal at Goldman Sachs and grew revenue 40%.", source)
     assert "$900M" in bad and "40%" in bad and any("Goldman" in b for b in bad)
 
@@ -182,4 +198,4 @@ def test_template_with_an_unknown_slot_needs_review(s, profile):
     s.add(CoverLetterTemplate(name="t", body="To {company} about {title}. {nonsense}", categories=[]))
     s.flush()
     text, flags, ok = make_cover_letter(s, job(s), None)
-    assert text.startswith("To Acme about Growth Equity Associate") and flags and not ok
+    assert text.startswith("To Acme about Medical Science Liaison") and flags and not ok

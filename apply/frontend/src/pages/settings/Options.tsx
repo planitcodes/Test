@@ -148,6 +148,7 @@ export function Filters() {
               <Field label="Locations" hint="Separate with commas.">
                 <ListInput placeholder="New York, San Francisco" value={v.filters.locations} onChange={(locations) => set("filters", { locations })} />
               </Field>
+              <Check label="Only jobs in the United States" checked={v.filters.us_only} onChange={(us_only) => set("filters", { us_only })} />
               <Check label="Also keep remote jobs" checked={v.filters.include_remote} onChange={(include_remote) => set("filters", { include_remote })} />
               <Grid>
                 <Field label="Industries">
@@ -161,6 +162,9 @@ export function Filters() {
                 </Field>
                 <Field label="Posted within (days)">
                   <NumberInput min={1} value={v.filters.posted_within_days} onChange={(posted_within_days) => set("filters", { posted_within_days })} />
+                </Field>
+                <Field label="Titles to leave out" hint="Other professions. Kept if the title also says pharmacist.">
+                  <ListInput value={v.filters.excluded_titles} onChange={(excluded_titles) => set("filters", { excluded_titles })} />
                 </Field>
                 <Field label="Must mention one of">
                   <ListInput value={v.filters.keywords} onChange={(keywords) => set("filters", { keywords })} />
@@ -189,7 +193,7 @@ export function Approval() {
               <li>a CAPTCHA, multi-factor sign-in or blocked access</li>
               <li>legal declarations, attestations and signatures</li>
               <li>background, disciplinary and conflict of interest questions</li>
-              <li>required demographic questions</li>
+              <li>required demographic and health questions, such as vaccination status</li>
               <li>non-compete and other employment restrictions</li>
               <li>answers drafted by AI, or that your profile does not cover</li>
             </ul>

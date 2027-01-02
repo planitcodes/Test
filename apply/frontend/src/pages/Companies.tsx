@@ -20,6 +20,16 @@ export function Companies() {
       title="Companies"
       actions={
         <>
+          <Action
+            run={async () => {
+              const { added } = await api.post<{ added: number }>("/companies/suggested");
+              await q.reload();
+              if (!added) throw new Error("All suggested employers are already on your list.");
+            }}
+            done="Added. Checking them for jobs now."
+          >
+            Add suggested employers
+          </Action>
           <Action run={() => api.post("/run/discover")} done="Checking every enabled company.">
             Check all now
           </Action>
@@ -29,7 +39,7 @@ export function Companies() {
         </>
       }
     >
-      <Load q={q} empty="APPLY looks for jobs on the careers pages you list here. Add a company with the address of its job board, for example boards.greenhouse.io/company or jobs.lever.co/company.">
+      <Load q={q} empty="APPLY looks for jobs on the careers pages you list here. Start with the suggested employers (vaccine makers, insurers, pharmacy benefit managers and specialty pharma), or add a company with the address of its job board, for example boards.greenhouse.io/company or jobs.lever.co/company.">
         {(rows) => (
           <ul className="divide-y divide-line border-y border-line">
             {rows.map((c) => (
