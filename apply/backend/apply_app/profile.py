@@ -52,6 +52,7 @@ class Employment(_M):
 class Compensation(_M):
     minimum: int | None = Field(None, ge=0)
     target: int | None = Field(None, ge=0)
+    less_if_remote: bool = False
     currency: str = "USD"
     statement: str = ""
 

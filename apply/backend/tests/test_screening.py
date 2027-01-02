@@ -84,9 +84,10 @@ def test_pharmacist_license_is_weighed(s, profile, text, low, high):
 
 
 def test_pay_below_the_minimum_lowers_the_score(s, profile):
-    def score(top, minimum):
-        save_profile(s, profile.model_copy(update={"compensation": Compensation(minimum=minimum)}))
-        j = job(s, comp_min=100000, comp_max=top)
+    def score(top, minimum, remote=False, less=False, **kw):
+        pay = Compensation(minimum=minimum, less_if_remote=less)
+        save_profile(s, profile.model_copy(update={"compensation": pay}))
+        j = job(s, comp_min=100000, comp_max=top, remote=remote, **kw)
         score_job(s, j)
         return j.score, " ".join(j.score_detail["concerns"])
 
@@ -94,6 +95,12 @@ def test_pay_below_the_minimum_lowers_the_score(s, profile):
     assert score(170000, 166400)[0] == base
     low, why = score(130000, 166400)
     assert low == base - 10 and "up to $130,000; your minimum is $166,400" in why
+    assert score(130000, 166400, remote=True)[0] == base - 10
+    assert score(130000, 166400, less=True)[0] == base - 10
+    kept, why = score(130000, 166400, remote=True, less=True)
+    assert kept == base and "up to $130,000" in why  # still pointed out
+    there = dict(remote=True, title="Medical Science Liaison - Phoenix, AZ", location="North Wales, Pennsylvania")
+    assert score(130000, 166400, less=True, **there)[0] == score(170000, 166400, **there)[0] - 10
 
 
 def test_jobs_for_another_level_state_or_background(s, profile):

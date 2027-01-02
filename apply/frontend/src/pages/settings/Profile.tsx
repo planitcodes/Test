@@ -9,7 +9,7 @@ type P = {
   address: { line1: string; line2: string; city: string; state: string; postal_code: string; country: string };
   linkedin_url: string; website_url: string; education: Education[]; employment: Employment[]; years_experience: number | null;
   authorized_us: boolean | null; requires_sponsorship: boolean | null; willing_to_relocate: boolean | null; preferred_locations: string[];
-  compensation: { minimum: number | null; target: number | null; currency: string; statement: string }; career_objectives: string;
+  compensation: { minimum: number | null; target: number | null; less_if_remote: boolean; currency: string; statement: string }; career_objectives: string;
   target_seniorities: string[]; target_industries: string[]; skills: string[]; licenses: string[]; verified_facts: string[];
   notice_period: string; how_heard: string;
 };
@@ -168,6 +168,7 @@ export function Profile() {
                     <Field label="Target seniority" hint="Such as Pharmacist or liaison, Manager. Use the names in Job filters."><ListInput value={p.target_seniorities} onChange={(target_seniorities) => set({ target_seniorities })} /></Field>
                     <Field label="Target industries"><ListInput value={p.target_industries} onChange={(target_industries) => set({ target_industries })} /></Field>
                     <Field label="Minimum pay (USD)" hint="A year, full time. $80 an hour is 166,400. Lower-paid jobs score lower. Not shown to employers."><NumberInput min={0} step={1} value={p.compensation.minimum} onChange={(minimum) => set({ compensation: { ...p.compensation, minimum } })} /></Field>
+                    <Check label="Less is fine for remote jobs" checked={p.compensation.less_if_remote} onChange={(less_if_remote) => set({ compensation: { ...p.compensation, less_if_remote } })} />
                     <Field label="Target pay (USD)"><NumberInput min={0} step={1} value={p.compensation.target} onChange={(target) => set({ compensation: { ...p.compensation, target } })} /></Field>
                     <Field label="Answer to pay questions" hint="Sent when a form asks for free text. Empty: your target pay."><Input value={p.compensation.statement} onChange={(e) => set({ compensation: { ...p.compensation, statement: e.target.value } })} /></Field>
                   </Grid>

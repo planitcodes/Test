@@ -113,6 +113,21 @@ _STOP = set(
 )
 
 
+def _place(job: Job) -> str:
+    """The location, or the title where only that names the territory: "MSL, Texas" at "Field Worker - USA"."""
+    place = job.location or ""
+    field = re.search(r"field|home worker", place, re.I) and not states_in(place)
+    if states_in(job.title) and (field or (job.remote and not remote_states(place))):
+        return f"Remote, {job.title}"
+    return place
+
+
+def _tied_to(p: CandidateProfile, job: Job) -> set[str]:
+    """States a remote job is listed for, when the candidate's own is not among them."""
+    states = remote_states(_place(job))
+    return set() if states & states_in(f"{p.address.state}, {p.address.state}") else states
+
+
 def local_screen(p: CandidateProfile, job: Job) -> dict:
     """Returns {dimension: {score, reason}} plus concerns."""
     text = f"{job.title}\n{job.department}\n{job.description}".lower()
@@ -180,9 +195,7 @@ def local_screen(p: CandidateProfile, job: Job) -> dict:
         else (45, "None of your target industries are mentioned")
     )  # fmt: skip
 
-    place = job.location or ""
-    if (job.remote or re.search(r"field|home worker", place, re.I)) and not states_in(place):
-        place = f"Remote, {job.title}"  # the territory is only in the title
+    place = _place(job)
     if not p.preferred_locations:
         d["location"] = (NEUTRAL, "No preferred locations set")
     elif (tied := remote_states(place) - states_in(f"{p.address.state}, {p.address.state}")) and not location_matches(
@@ -257,7 +270,8 @@ def adjust(score: int, detail: dict, p: CandidateProfile, job: Job) -> int:
     floor = p.compensation.minimum
     if floor and job.comp_max and job.comp_max < floor and (job.comp_currency or "USD") == p.compensation.currency:
         detail["concerns"].insert(0, f"Pays up to ${job.comp_max:,}; your minimum is ${floor:,}")
-        score = max(0, score - 10)
+        if not (p.compensation.less_if_remote and job.remote and not _tied_to(p, job)):
+            score = max(0, score - 10)
     return score
 
 
