@@ -6,7 +6,7 @@ APPLY finds finance jobs on company careers pages, scores them against your prof
 
 ## Before you rely on it
 
-APPLY has been tested only against invented employer sites included in this repository. It has not been run against any real careers site. Real sites differ and change, so start in Assisted mode, watch the first applications in the live browser, and read the [compatibility matrix](docs/compatibility.md). Some employers and ATS vendors restrict automated access in their terms. Check before you use it there.
+APPLY has read real job feeds from Greenhouse, Lever and Ashby. Filling in and submitting applications has been tested only against invented employer sites included in this repository, never on a real one. Real sites differ and change, so start in Assisted mode, watch the first applications in the live browser, and read the [compatibility matrix](docs/compatibility.md). Some employers and ATS vendors restrict automated access in their terms. Check before you use it there.
 
 ## Start
 

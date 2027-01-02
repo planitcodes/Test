@@ -11,7 +11,7 @@ import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import datetime
-from urllib.parse import parse_qs, urljoin, urlsplit
+from urllib.parse import parse_qs, quote, urljoin, urlsplit
 
 from bs4 import BeautifulSoup
 from defusedxml import ElementTree
@@ -89,6 +89,14 @@ def workday_token(url: str) -> str:
     return f"{(p.hostname or '').split('.')[0]}/{parts[0]}" if parts else ""
 
 
+def _greenhouse_form(token: str, j: dict) -> str:
+    """Firms that embed Greenhouse link to their own page; this is the form inside it."""
+    u = urlsplit(j["absolute_url"])
+    if "gh_jid=" not in u.query or (u.hostname or "").endswith("greenhouse.io"):
+        return ""
+    return f"https://boards.greenhouse.io/embed/job_app?for={quote(token)}&token={int(j['id'])}"
+
+
 def greenhouse(f: Fetcher, b: Board) -> Iterator[Posting]:
     data = f.json(f"{env().greenhouse_api}/v1/boards/{b.token}/jobs?content=true")
     for j in data.get("jobs", []):
@@ -97,6 +105,7 @@ def greenhouse(f: Fetcher, b: Board) -> Iterator[Posting]:
             external_id=f"{b.token}:{j['id']}",
             title=j["title"],
             url=j["absolute_url"],
+            apply_url=_greenhouse_form(b.token, j),
             location=loc,
             remote="remote" in loc.lower(),
             description=clean_html(j.get("content") or ""),

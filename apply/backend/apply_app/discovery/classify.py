@@ -23,7 +23,10 @@ _CATEGORY_RULES: list[tuple[str, str]] = [
 
 _SENIORITY_RULES: list[tuple[str, str]] = [
     ("Intern", r"\bintern(ship)?\b|summer (analyst|associate)|co-?op\b"),
-    ("Managing Director", r"\bmanaging director\b|\bpartner\b|\bhead of\b|\bchief\b|\bc[fseo]o\b"),
+    (
+        "Managing Director",
+        r"\bmanaging director\b|(?<!business )\bpartner\b|\bhead of\b|\bchief\b(?! of staff)|(?<!to the )\bc[fseo]o\b",
+    ),
     ("Vice President", r"\bvice president\b|\bvp\b|\bprincipal\b"),
     ("Director", r"\bdirector\b"),
     ("Senior Associate", r"\b(senior|sr\.?) (associate|manager)\b|\bmanager\b"),
@@ -44,13 +47,45 @@ def clean_html(raw: str) -> str:
     return re.sub(r"\n\s*\n+", "\n\n", re.sub(r"[ \t\xa0]+", " ", soup.get_text())).strip()
 
 
-def categorize(title: str, department: str = "", description: str = "") -> str:
+# Jobs that mention deals all day without being one.
+_SUPPORT = re.compile(
+    r"\b(recruit(er|ing|ment)|talent|hr(bp|is)?|human (capital|resources)|receptionist|(executive|administrative|personal) assistant"
+    r"|account executive|paralegal|lawyer|attorney|counsel|compliance|kyc|(software|data|platform|security|network|machine learning|ml|devops|support) engineer"
+    r"|data scientist|architect|developer|information (security|technology)|help ?desk|marketing|events?|communications|facilities)\b",
+    re.I,
+)
+# Functions inside an investment firm that are not its deal team.
+_BACK_OFFICE = re.compile(
+    r"\b(financ(e|ial reporting)|account(ing|ant)|tax|treasury|operations|legal|valuations?|reporting|administration|middle office"
+    r"|transaction support|it|information technology|human (capital|resources)|wealth|sales|distribution|client|business analyst|product|research|trading|philanthropy|workplace)\b",
+    re.I,
+)
+_DEAL_TITLE = re.compile(
+    r"\b(analyst|associate|vice president|vp|principal|director|partner|invest(or|ment|ing|ments))\b", re.I
+)
+
+
+def categorize(title: str, department: str = "", description: str = "", default: str = "") -> str:
+    """``default`` is the category the user gave the company, for titles such as "Associate, Healthcare"."""
+    if _SUPPORT.search(title):
+        return ""
     for text in (title.lower(), department.lower()):
         for name, pattern in _CATEGORY_RULES:
             if re.search(pattern, text):
+                # M&A at an advisory bank is banking, not a company buying others.
+                if (
+                    name == "Corporate development"
+                    and "m&a" in text
+                    and (default == "Investment banking" or "investment bank" in department.lower())
+                ):
+                    return "Investment banking"
                 return name
+    if default and _DEAL_TITLE.search(title) and not _BACK_OFFICE.search(f"{title} {department}"):
+        return default
     # A passing mention in the body is weak; only count it for finance-type titles.
-    if re.search(r"invest|analyst|associate|vice president|principal|deal|finance|acquisition", title, re.I):
+    if re.search(r"invest|analyst|associate|vice president|principal|deal|finance|acquisition", title, re.I) and not (
+        _BACK_OFFICE.search(f"{title} {department}")
+    ):
         body = description.lower()
         hits = {n: len(re.findall(p, body)) for n, p in _CATEGORY_RULES}
         best = max(hits, key=lambda k: hits[k])

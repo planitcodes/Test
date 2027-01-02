@@ -37,7 +37,8 @@ class Filters(_Strict):
     industries: list[str] = []
     min_compensation: int | None = Field(None, ge=0)
     max_required_years: float | None = Field(None, ge=0)
-    posted_within_days: int | None = Field(45, ge=1)
+    # Employers' own boards list what is open; many finance roles stay up for months.
+    posted_within_days: int | None = Field(365, ge=1)
     keywords: list[str] = []
     excluded_keywords: list[str] = []
 

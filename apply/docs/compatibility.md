@@ -1,13 +1,15 @@
 # Compatibility matrix
 
-**No platform has been tested on a live site.** "Mock-tested" means it passes automated tests against a local imitation written for this project, from knowledge of how those sites are built. A real site may differ.
+**No application form has been tested on a live site.** "Mock-tested" means it passes automated tests against a local imitation written for this project, from knowledge of how those sites are built. A real site may differ.
+
+"Live" means APPLY read real public job feeds in January 2027, without opening an application: Greenhouse (Stripe, General Atlantic, William Blair), Lever (Palantir) and Ashby (Ramp, OpenAI).
 
 | Platform | Finding jobs | Filling in applications | Support |
 |---|---|---|---|
-| Greenhouse | Public API. Mock-tested | Own adapter. Mock-tested up to confirmation | Supported, not proven live |
-| Lever | Public API. Mock-tested | Own adapter. Mock-tested up to confirmation | Supported, not proven live |
+| Greenhouse | Public API. **Live** | Own adapter. Mock-tested up to confirmation | Finding: supported. Applying: not proven live |
+| Lever | Public API. **Live** | Own adapter. Mock-tested up to confirmation | Finding: supported. Applying: not proven live |
 | Workday | Undocumented feed that its own pages use. Mock-tested | Own adapter: account, email verification, sign-in, multi-page form. Mock-tested up to confirmation | Supported, not proven live. The most likely to need adjustment |
-| Ashby | Public API. Mock-tested | Own adapter. Not tested | Partial |
+| Ashby | Public API. **Live** | Own adapter. Not tested | Partial |
 | SmartRecruiters | Public API. Mock-tested | Generic form filling. Not tested on this platform | Partial |
 | Eightfold | Undocumented feed. Mock-tested | Generic form filling. Not tested on this platform | Partial |
 | iCIMS | Only where pages publish standard job data and a sitemap | Generic form filling. Not tested on this platform | Experimental |
@@ -16,6 +18,8 @@
 | LinkedIn, Indeed and similar | No | No | Unsupported, on purpose |
 
 When APPLY cannot find its way on a page, it stops and hands the application to you in the live browser with what it has filled in.
+
+Many firms show Greenhouse jobs on their own website. For those, APPLY opens the Greenhouse form directly. That address pattern has not been tried live.
 
 ## Not supported
 

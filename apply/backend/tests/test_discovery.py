@@ -185,7 +185,38 @@ def test_categorize(title, want):
     assert categorize(title) == want
 
 
+@pytest.mark.parametrize(
+    "title,department,company_category,want",
+    [  # Shapes seen on real finance boards.
+        ("Associate, Life Sciences", "Life Sciences", "Growth equity", "Growth equity"),
+        ("Associate, Life Sciences", "Life Sciences", "", ""),
+        ("Associate, Infrastructure Fund Finance", "Finance", "Growth equity", ""),
+        ("Executive Assistant, Capital Solutions", "Capital Solutions", "Growth equity", ""),
+        ("Vice President", "Information Technology", "Private equity", ""),
+        ("Associate, Technology M&A", "Technology", "Investment banking", "Investment banking"),
+        ("Intern, M&A", "Investment Banking, M&A", "", "Investment banking"),
+        ("Senior Account Executive, Venture Capital", "", "", ""),
+        ("M&A Recruiter, People", "People", "", ""),
+        ("Senior Data Scientist", "IT Dedicated Capital Markets", "", ""),
+        ("Associate, Engineering & Construction M&A", "", "Investment banking", "Investment banking"),
+    ],
+)
+def test_categorize_with_company_category(title, department, company_category, want):
+    assert categorize(title, department, "", company_category) == want
+
+
+def test_embedded_greenhouse_links_to_the_form():
+    from apply_app.discovery.connectors import _greenhouse_form
+
+    assert _greenhouse_form("firm", {"id": 7, "absolute_url": "https://www.firm.com/careers?gh_jid=7"}) == (
+        "https://boards.greenhouse.io/embed/job_app?for=firm&token=7"
+    )
+    assert _greenhouse_form("firm", {"id": 7, "absolute_url": "https://job-boards.greenhouse.io/firm/jobs/7"}) == ""
+
+
 def test_parsers():
+    assert seniority_of("Talent & Strategic Business Partner (HRBP)") == ""
+    assert seniority_of("Chief of Staff to the COO") == ""
     assert seniority_of("Summer Analyst") == "Intern"
     assert seniority_of("Vice President, Growth") == "Vice President"
     assert min_years("We are 20 years old. 3-5 years of relevant experience.") == 3

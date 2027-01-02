@@ -57,10 +57,10 @@ def reject_late(p: Posting, f: Filters, category: str, years: float | None) -> s
     return ""
 
 
-def worth_describing(p: Posting) -> bool:
+def worth_describing(p: Posting, category: str = "") -> bool:
     """Skip a detail request for titles that could never land in a target category."""
     return bool(
-        categorize(p.title, p.department)
+        categorize(p.title, p.department, default=category)
         or re.search(
             r"invest|analyst|associate|principal|vice president|finance|deal|acquisition|credit|equity|m&a",
             p.title,
@@ -135,13 +135,13 @@ def store(db: Session, company: Company, p: Posting, filters: Filters, run: Disc
         existing.last_seen_at, existing.closed = utcnow(), False
         run.duplicates += 1
         return None
-    if reject_early(p, filters, company.industry) or (not p.description and not worth_describing(p)):
+    if reject_early(p, filters, company.industry) or (not p.description and not worth_describing(p, company.category)):
         run.filtered += 1
         return None
     if not p.description and p.load_description:
         db.commit()
         p.description = p.load_description()
-    category = categorize(p.title, p.department, p.description)
+    category = categorize(p.title, p.department, p.description, company.category)
     years = min_years(p.description)
     if p.comp_max is None:
         p.comp_min, p.comp_max = compensation(p.description)

@@ -1,11 +1,11 @@
 # Status
 
-Nothing here has touched a real careers site, Gmail account or Anthropic account. "Tested" means automated tests against local imitations, plus a run of the whole stack in Docker on Linux x86-64.
+Nothing here has touched a real application form, Gmail account or Anthropic account. Job discovery has read real public feeds from Greenhouse, Lever and Ashby. "Tested" means automated tests against local imitations, plus a run of the whole stack in Docker on Linux x86-64.
 
 | Phase | Done and tested | Not done, or not tested |
 |---|---|---|
 | 1. Foundation | Docker stack, dashboard sign-in, migrations, encrypted storage, restart and crash recovery | Not run on a physical Synology, or on ARM |
-| 2. Job discovery | Feeds of 6 platforms plus standard job data on other sites, filters, duplicates | Feeds tested with imitation data only. Workday and Eightfold feeds are undocumented and can change |
+| 2. Job discovery | Feeds of 6 platforms plus standard job data on other sites, filters, duplicates | Workday, SmartRecruiters and Eightfold feeds tested with imitation data only. Workday and Eightfold feeds are undocumented and can change |
 | 3. AI screening | Scoring with reasons, thresholds, overrides, local rules without AI, contact details removed | AI calls tested with simulated replies. Quality of real scores not evaluated |
 | 4. Browser automation | Greenhouse, Lever and Workday adapters, generic forms, safe resume upload | Ashby adapter and the generic path on iCIMS, Taleo, SmartRecruiters and Eightfold |
 | 5. Accounts and Gmail | Account creation with permission, verification email, saved sessions, sign-in again after expiry, inbox classification | Google's real sign-in and API |
