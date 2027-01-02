@@ -1,0 +1,53 @@
+[project]
+name = "apply-app"
+version = "1.0.0"
+description = "APPLY - self-hosted job discovery and application automation"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "sqlalchemy>=2.0.30",
+  "alembic>=1.13",
+  "pydantic>=2.8",
+  "pydantic-settings>=2.4",
+  "anthropic>=1.0",
+  "httpx>=0.27",
+  "apscheduler>=3.10,<4",
+  "cryptography>=43",
+  "argon2-cffi>=23.1",
+  "python-multipart>=0.0.9",
+  "pypdf>=5.0",
+  "python-docx>=1.1",
+  "beautifulsoup4>=4.12",
+  "defusedxml>=0.7",
+  "playwright==1.63.0",
+  "tzdata",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-xdist>=3.6", "ruff>=0.6"]
+
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["apply_app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["e2e: drives a real Chromium against the local mock portals"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008", "E501"]
+
+[tool.ruff.format]
+exclude = ["mock_portals/*"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apply_app", "mock_portals"]
